@@ -71,16 +71,13 @@
             <div class="form-text">Son sugerencias de marcas y distribuidores conocidos; registra solo a quienes realmente te abastecen.</div>
           </div>
 
-          <!-- Imagen -->
+          <!-- Logo automático -->
           <div class="col-12">
-            <label class="form-label fw-semibold">Imagen del proveedor</label>
-            {% if proveedor and proveedor.image_filename %}
-            <div class="mb-2">
-              <img src="{{ url_for('static', filename='img/proveedores/' + proveedor.image_filename) }}" alt="{{ proveedor.nombre }}" style="height:64px;border-radius:8px;object-fit:cover;">
+            <label class="form-label fw-semibold">Logo del proveedor</label>
+            <div class="d-flex align-items-center gap-3">
+              <div id="providerLogoPreview" class="provider-logo-preview" data-provider-image="{{ proveedor.nombre if proveedor else '' }}"><i class="bi bi-truck"></i></div>
+              <p class="form-text mb-0">Buscamos un logo público según el nombre. Si no hay una coincidencia clara, aparecerá este icono.</p>
             </div>
-            {% endif %}
-            <input type="file" name="imagen" accept="image/*" class="form-control form-control-sm" />
-            <div class="form-text">Formato recomendado JPG/PNG. Tamaño máximo 2MB.</div>
           </div>
 
           <!-- Teléfono -->
