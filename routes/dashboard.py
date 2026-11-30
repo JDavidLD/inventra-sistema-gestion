@@ -92,8 +92,8 @@ def index():
 @dashboard_bp.before_request
 def exigir_admin():
     from flask_login import current_user
-    from flask import abort
-    if current_user.is_authenticated and current_user.role != 'admin':
+    from flask import abort, request
+    if current_user.is_authenticated and current_user.role != 'admin' and request.endpoint != 'dashboard.mobile_resumen':
         abort(403)
 
 
