@@ -68,9 +68,9 @@ def save_image(file_storage):
     raw = file_storage.read(2 * 1024 * 1024 + 1)
     if len(raw) > 2 * 1024 * 1024:
         return None
-    if raw.startswith(b'\\x89PNG\\r\\n\\x1a\\n'):
+    if raw.startswith(b'\x89PNG\r\n\x1a\n'):
         mime = 'image/png'
-    elif raw.startswith(b'\\xff\\xd8\\xff'):
+    elif raw.startswith(b'\xff\xd8\xff'):
         mime = 'image/jpeg'
     elif raw.startswith((b'GIF87a', b'GIF89a')):
         mime = 'image/gif'
