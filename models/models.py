@@ -108,3 +108,15 @@ class MovimientoInventario(db.Model):
     producto = db.relationship('Producto', backref=db.backref('movimientos_stock', lazy=True))
     compra = db.relationship('Compra', backref=db.backref('movimientos_stock', lazy=True))
     venta = db.relationship('Venta', backref=db.backref('movimientos_stock', lazy=True))
+
+
+class CierreCaja(db.Model):
+    __tablename__ = 'cierres_caja'
+    id = db.Column(db.Integer, primary_key=True)
+    fecha = db.Column(db.Date, unique=True, nullable=False)
+    efectivo_sistema = db.Column(db.Float, nullable=False)
+    transferencias_sistema = db.Column(db.Float, nullable=False)
+    efectivo_declarado = db.Column(db.Float, nullable=False)
+    diferencia = db.Column(db.Float, nullable=False)
+    usuario_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    creado_en = db.Column(db.DateTime, default=datetime.now, nullable=False)
