@@ -12,8 +12,6 @@ caja_bp = Blueprint('caja', __name__, url_prefix='/caja')
 @caja_bp.route('/cierres', methods=['GET', 'POST'])
 @login_required
 def cierres():
-    if current_user.role != 'admin':
-        abort(403)
     local = datetime.now(ZoneInfo('America/Bogota'))
     fecha = local.date()
     inicio = datetime.combine(fecha, datetime.min.time(), ZoneInfo('America/Bogota')).astimezone(ZoneInfo('UTC')).replace(tzinfo=None)
@@ -46,6 +44,6 @@ def cierres():
             db.session.rollback()
             flash('No se pudo guardar el cierre.', 'danger')
         return redirect(url_for('caja.cierres'))
-    historial = CierreCaja.query.order_by(CierreCaja.fecha.desc()).limit(30).all()
+    historial = CierreCaja.query.order_by(CierreCaja.fecha.desc()).limit(30).all() if current_user.role == 'admin' else []
     return render_template('caja/cierres.html', efectivo=efectivo,
         transferencias=transferencias, cierre=cierre, historial=historial)
