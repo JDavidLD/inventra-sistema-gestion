@@ -48,6 +48,7 @@
           <textarea name="descripcion" class="form-control" rows="2">{{ producto.descripcion if producto else '' }}</textarea>
         </div>
 
+        <div class="mb-3"><label class="form-label">Se vende por</label><select class="form-select" name="unidad" id="unidadProducto"><option value="unidad" {{ "selected" if not producto or producto.unidad == "unidad" }}>Unidad</option><option value="kg" {{ "selected" if producto and producto.unidad == "kg" }}>Kilogramo (permite gramos, por ejemplo 0.250 kg)</option></select><div class="form-text">Para productos por peso, define precio por kilogramo y stock en kg.</div></div>
         <div class="row g-3 mb-3">
           <div class="col-6">
             <label class="form-label">Precio de Compra ($)</label>
@@ -64,7 +65,7 @@
         <div class="row g-3 mb-3">
           <div class="col-6">
             <label class="form-label">Stock actual</label>
-            <input type="number" name="stock" class="form-control" min="0"
+            <input type="number" name="stock" class="form-control" min="0" step="0.001"
                    value="{{ producto.stock if producto else 0 }}" />
             {% if producto %}
             <div class="form-text">Puedes ajustar el stock directamente aquí.</div>
@@ -79,7 +80,7 @@
           {% endif %}
           <div class="col-6">
             <label class="form-label">Stock mínimo (alerta)</label>
-            <input type="number" name="stock_minimo" class="form-control" min="0"
+            <input type="number" name="stock_minimo" class="form-control" min="0" step="0.001"
                    value="{{ producto.stock_minimo if producto else 5 }}"/>
           </div>
         </div>
