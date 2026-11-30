@@ -296,3 +296,11 @@ def list_json():
             'image_url': url_for('static', filename='img/products/' + p.image_filename) if p.image_filename else None
         } for p in q]
     })
+
+
+@productos_bp.before_request
+def exigir_admin():
+    from flask_login import current_user
+    from flask import abort
+    if current_user.is_authenticated and current_user.role != 'admin':
+        abort(403)
