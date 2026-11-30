@@ -1,9 +1,10 @@
 from flask import Blueprint, render_template, redirect, url_for, request, flash, jsonify, current_app
 from flask_login import login_required
-from models.models import Venta, DetalleVenta, Producto, MovimientoInventario
+from models.models import Venta, DetalleVenta, Producto, MovimientoInventario, CierreCaja
 from app import db
 from datetime import datetime
 from datetime import timedelta
+from zoneinfo import ZoneInfo
 import math
 
 ventas_bp = Blueprint('ventas', __name__, url_prefix='/ventas')
@@ -46,6 +47,12 @@ def nueva():
     if request.method == 'GET' and current_user.role != 'admin':
         return redirect(url_for('ventas.cajero'))
     if request.method == 'POST':
+        if CierreCaja.query.filter_by(fecha=datetime.now(ZoneInfo('America/Bogota')).date()).first():
+            error = 'La caja ya se cerró hoy. Las ventas se reanudan mañana.'
+            if current_user.role == 'cajero' or request.form.get('cajero') == '1':
+                return jsonify(ok=False, error=error), 409
+            flash(error, 'warning')
+            return redirect(url_for('caja.cierres'))
         notas = request.form.get('notas', '').strip()
         metodo_pago = request.form.get('metodo_pago', 'Efectivo').strip() or 'Efectivo'
         producto_ids = request.form.getlist('producto_id[]')
@@ -152,7 +159,8 @@ def detalle(id):
 @login_required
 def cajero():
     productos = Producto.query.filter(Producto.stock > 0).order_by(Producto.nombre).all()
-    return render_template('ventas/cajero.html', productos=productos)
+    cerrada = CierreCaja.query.filter_by(fecha=datetime.now(ZoneInfo('America/Bogota')).date()).first() is not None
+    return render_template('ventas/cajero.html', productos=productos, cerrada=cerrada)
 
 
 @ventas_bp.before_request
