@@ -99,3 +99,11 @@ def eliminar(id):
     db.session.commit()
     flash('Proveedor eliminado.', 'success')
     return redirect(url_for('proveedores.index'))
+
+
+@proveedores_bp.before_request
+def exigir_admin():
+    from flask_login import current_user
+    from flask import abort
+    if current_user.is_authenticated and current_user.role != 'admin':
+        abort(403)
