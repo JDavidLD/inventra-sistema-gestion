@@ -42,7 +42,7 @@
       <div class="card h-100 shadow-sm border-0">
         <div class="ratio ratio-4x3 bg-light d-flex align-items-center justify-content-center p-3">
           {% if p.image_filename %}
-          <img src="{{ url_for('static', filename='img/products/' + p.image_filename) }}" class="mw-100 mh-100" style="object-fit:contain;"/>
+          <img src="{{ (url_for('productos.imagen', id=p.id) if p.image_filename == 'db' else url_for('static', filename='img/products/' + p.image_filename)) }}" class="mw-100 mh-100" style="object-fit:contain;"/>
           {% else %}
           <img src="{{ url_for('static', filename='img/no-image.svg') }}" data-product-barcode="{{ p.codigo_barras or '' }}" class="mw-100 mh-100" style="object-fit:contain;" alt="{{ p.nombre }}"/>
           {% endif %}
