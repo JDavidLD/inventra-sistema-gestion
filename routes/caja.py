@@ -1,4 +1,5 @@
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 import math
 from flask import Blueprint, flash, redirect, render_template, request, url_for, abort
 from flask_login import current_user, login_required
@@ -13,9 +14,10 @@ caja_bp = Blueprint('caja', __name__, url_prefix='/caja')
 def cierres():
     if current_user.role != 'admin':
         abort(403)
-    fecha = date.today()
-    inicio = datetime.combine(fecha, datetime.min.time())
-    fin = inicio + timedelta(days=1)
+    local = datetime.now(ZoneInfo('America/Bogota'))
+    fecha = local.date()
+    inicio = datetime.combine(fecha, datetime.min.time(), ZoneInfo('America/Bogota')).astimezone(ZoneInfo('UTC')).replace(tzinfo=None)
+    fin = datetime.combine(fecha + timedelta(days=1), datetime.min.time(), ZoneInfo('America/Bogota')).astimezone(ZoneInfo('UTC')).replace(tzinfo=None)
     def total(method):
         return float(db.session.query(func.coalesce(func.sum(Venta.total), 0)).filter(
             Venta.fecha >= inicio, Venta.fecha < fin, Venta.metodo_pago == method).scalar())
