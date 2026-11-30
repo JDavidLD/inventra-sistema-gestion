@@ -148,6 +148,7 @@
 let items = [];
 let rowCount = 0;
 let catalog = [];
+let renderedProducts = [];
 let currentCategory = 'all';
 let searchDebounce;
 let selectedPaymentMethod = 'Efectivo';
@@ -198,9 +199,10 @@ function renderCatalog(products) {
     if (currentCategory !== 'all' && getProductCategory(p) !== currentCategory) return false;
     return true;
   });
+  renderedProducts = filtered;
   grid.innerHTML = filtered.map(p => `
     <div class="col">
-      <div class="catalog-card ${p.stock === 0 ? 'disabled' : ''}" onclick="addFromCatalog(${p.id}, '${escHtml(p.nombre)}', ${p.precio_venta}, ${p.precio_compra}, ${p.stock}, '${p.unidad || 'unidad'}')">
+      <div class="catalog-card ${p.stock <= 0 ? 'disabled' : ''}" data-product-id="${p.id}">
         <div style="height:170px;display:flex;align-items:center;justify-content:center;background:#f8fafc;">
           <img src="${p.image_url || '/static/img/no-image.svg'}" alt="${escHtml(p.nombre)}" />
         </div>
@@ -212,8 +214,8 @@ function renderCatalog(products) {
           <h6 class="mb-1 fw-semibold">${escHtml(p.nombre)}</h6>
           <p class="mb-2 small text-muted">Stock: ${p.stock}</p>
           <div class="d-flex gap-2 align-items-center">
-            <button class="btn btn-sm btn-outline-primary" type="button" ${p.stock === 0 ? 'disabled' : ''}>Agregar</button>
-            ${p.stock === 0 ? '<span class="badge bg-danger">AGOTADO</span>' : ''}
+            <button class="btn btn-sm btn-outline-primary" type="button" ${p.stock <= 0 ? 'disabled' : ''}>Agregar</button>
+            ${p.stock <= 0 ? '<span class="badge bg-danger">AGOTADO</span>' : ''}
           </div>
         </div>
       </div>
@@ -519,6 +521,12 @@ function setPaymentMethod(method) {
  
 document.addEventListener('DOMContentLoaded', function () {
   fetchCatalog();
+  document.getElementById('catalogGrid').addEventListener('click', event => {
+    const card = event.target.closest('[data-product-id]');
+    if (!card) return;
+    const product = renderedProducts.find(item => item.id === Number(card.dataset.productId));
+    if (product) addFromCatalog(product.id, product.nombre, product.precio_venta, product.precio_compra, product.stock, product.unidad || 'unidad');
+  });
   bindScanInput();
   ScannerManager.init('scannerModal', 'qr-reader', function (codigo) {
     buscarCodigo(codigo);
