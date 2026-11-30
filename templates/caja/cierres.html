@@ -1,6 +1,30 @@
-{% extends 'base.html' %}{% block title %}Cierre de caja{% endblock %}{% block breadcrumb %}Cierre de caja{% endblock %}{% block content %}
-<div class="row g-3"><div class="col-lg-5"><div class="table-card p-4"><h3>Cierre de caja de hoy</h3><p class="text-muted">Compara el efectivo contado con las ventas registradas. Las transferencias se muestran por separado.</p>
-<div class="d-flex justify-content-between mb-2"><span>Ventas en efectivo</span><b>${{ "{:,.0f}".format(efectivo) }}</b></div><div class="d-flex justify-content-between mb-3"><span>Transferencias</span><b>${{ "{:,.0f}".format(transferencias) }}</b></div>
-{% if cierre %}<div class="alert alert-info">Cierre registrado. Diferencia: ${{ "{:,.0f}".format(cierre.diferencia) }}</div>{% else %}
-<form method="post"><label class="form-label">Efectivo contado en caja</label><input type="number" name="efectivo_declarado" min="0" step="0.01" class="form-control mb-3" required><button class="btn btn-primary">Guardar cierre</button></form>{% endif %}
-</div></div><div class="col-lg-7"><div class="table-card p-4"><h4>Últimos cierres</h4><div class="table-responsive"><table class="table"><thead><tr><th>Fecha</th><th>Efectivo</th><th>Declarado</th><th>Diferencia</th></tr></thead><tbody>{% for c in historial %}<tr><td>{{ c.fecha.strftime('%d/%m/%Y') }}</td><td>${{ "{:,.0f}".format(c.efectivo_sistema) }}</td><td>${{ "{:,.0f}".format(c.efectivo_declarado) }}</td><td>${{ "{:,.0f}".format(c.diferencia) }}</td></tr>{% else %}<tr><td colspan="4">Aún no hay cierres</td></tr>{% endfor %}</tbody></table></div></div></div></div>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Cierre de caja{% endblock %}
+{% block breadcrumb %}Cierre de caja{% endblock %}
+{% block content %}
+<div class="restock-header"><div><span class="restock-eyebrow">OPERACIÓN DIARIA</span><h1>Cierre de caja</h1><p>Cuenta el efectivo al terminar el día. Las transferencias se registran aparte.</p></div></div>
+<div class="cash-layout">
+  <section class="cash-panel">
+    <h2>Hoy, {{ cierre.fecha.strftime('%d/%m/%Y') if cierre else 'caja abierta' }}</h2>
+    <div class="cash-value"><span>Ventas en efectivo</span><strong>${{ "{:,.0f}".format(efectivo) }}</strong></div>
+    <div class="cash-value"><span>Transferencias</span><strong>${{ "{:,.0f}".format(transferencias) }}</strong></div>
+    {% if cierre %}
+      <div class="alert alert-success mt-4 mb-0"><i class="bi bi-check-circle me-1"></i>Cierre registrado. Efectivo declarado: <b>${{ "{:,.0f}".format(cierre.efectivo_declarado) }}</b>. Diferencia: <b>${{ "{:,.0f}".format(cierre.diferencia) }}</b>.</div>
+    {% else %}
+      <form method="post" class="mt-4" onsubmit="return confirm('¿Confirmas el cierre? No se podrán registrar más ventas durante este día.');">
+        <label class="form-label fw-semibold" for="efectivo_declarado">Efectivo contado en caja</label>
+        <input id="efectivo_declarado" type="number" name="efectivo_declarado" min="0" step="0.01" inputmode="decimal" class="form-control form-control-lg mb-3" required>
+        <p class="text-muted small">Solo se permite un cierre por día. Después de guardarlo, la caja queda cerrada hasta el día siguiente.</p>
+        <button class="btn btn-primary w-100 py-3"><i class="bi bi-check2-circle me-1"></i> Confirmar cierre</button>
+      </form>
+    {% endif %}
+  </section>
+  {% if current_user.role == 'admin' %}
+  <section class="cash-panel"><h2>Historial de cierres</h2><div class="cash-history">
+    {% for c in historial %}
+    <div class="cash-history-row"><strong>{{ c.fecha.strftime('%d/%m/%Y') }}</strong><span>Efectivo ${{ "{:,.0f}".format(c.efectivo_sistema) }}<br>Contado ${{ "{:,.0f}".format(c.efectivo_declarado) }}</span><b class="{{ 'text-danger' if c.diferencia < 0 else 'text-success' }}">${{ "{:,.0f}".format(c.diferencia) }}</b></div>
+    {% else %}<p class="text-muted">Aún no hay cierres.</p>{% endfor %}
+  </div></section>
+  {% endif %}
+</div>
+{% endblock %}
