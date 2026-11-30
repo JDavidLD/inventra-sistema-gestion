@@ -55,7 +55,15 @@ def index():
     ultimas_ventas  = Venta.query.order_by(Venta.fecha.desc()).limit(5).all()
     ultimas_compras = Compra.query.order_by(Compra.fecha.desc()).limit(5).all()
 
+    actividad = ([{'tipo': 'Venta', 'fecha': v.fecha, 'total': v.total, 'id': v.id,
+                   'detalle': f'Venta #{v.id}'} for v in ultimas_ventas] +
+                 [{'tipo': 'Compra', 'fecha': c.fecha, 'total': c.total, 'id': c.id,
+                   'detalle': f'Compra #{c.id} · {c.proveedor.nombre if c.proveedor else "Sin proveedor"}'}
+                  for c in ultimas_compras])
+    actividad.sort(key=lambda item: item['fecha'], reverse=True)
+
     return render_template('dashboard.html',
+        actividad=actividad[:8],
         total_productos=total_productos,
         productos_bajo_stock=productos_bajo_stock,
         ingresos_hoy=round(ingresos_hoy, 2),
