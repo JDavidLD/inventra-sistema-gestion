@@ -38,6 +38,7 @@ def create_app():
     from routes.proveedores import proveedores_bp
     from routes.compras import compras_bp
     from routes.ventas import ventas_bp
+    from routes.importacion import importacion_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
@@ -45,6 +46,7 @@ def create_app():
     app.register_blueprint(proveedores_bp)
     app.register_blueprint(compras_bp)
     app.register_blueprint(ventas_bp)
+    app.register_blueprint(importacion_bp)
 
     with app.app_context():
         db.create_all()
