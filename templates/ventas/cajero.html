@@ -44,8 +44,10 @@
       <div class="d-flex gap-2 mb-3 pos-search">
         <input type="text" id="searchInput" class="form-control" placeholder="Buscar producto…" autocomplete="off" oninput="buscarTexto(this.value)"/>
         <input type="text" id="scanInput" class="form-control ms-2" placeholder="Código / Escanear" autocomplete="off" style="max-width:220px" />
+        <button type="button" class="btn btn-outline-primary" id="btnEnfocarLector" title="Preparar lector USB o Bluetooth"><i class="bi bi-upc-scan"></i><span class="d-none d-sm-inline ms-1">Lector</span></button>
         <button type="button" class="btn btn-outline-secondary" id="btnCamara" title="Cámara"><i class="bi bi-camera fs-5"></i></button>
       </div>
+      <p id="lectorStatus" class="small text-muted mb-2"><i class="bi bi-info-circle me-1"></i>Pulsa «Lector» y escanea. Un lector USB o Bluetooth en modo teclado escribe el código aquí.</p>
       <div id="catalogFilterButtons" class="mb-3 d-flex flex-wrap gap-2">
         <button type="button" class="btn btn-sm btn-primary active" data-cat="all" onclick="setCatalogCategory('all')">Todos</button>
         <button type="button" class="btn btn-sm btn-outline-secondary" data-cat="bebidas" onclick="setCatalogCategory('bebidas')">Bebidas</button>
@@ -423,6 +425,7 @@ function registrarVenta() {
         showMsg('✅ Venta registrada correctamente', 'success');
         limpiarTodo();
         fetchCatalog();
+        document.getElementById('scanInput').focus();
       } else {
         showMsg('❌ ' + (data.error || 'Error al registrar'), 'danger');
       }
@@ -458,6 +461,7 @@ function bindScanInput() {
   scanInput.addEventListener('keydown', function(e) {
     if (e.key === 'Enter') {
       e.preventDefault();
+      clearTimeout(scanTimer);
       const val = this.value.trim();
       if (val) buscarCodigo(val);
     }
@@ -467,15 +471,12 @@ function bindScanInput() {
     clearTimeout(scanTimer);
     const val = this.value.trim();
     if (!val) return;
-    scanTimer = setTimeout(() => { if (val.length >= 3) buscarCodigo(val); }, 200);
+    scanTimer = setTimeout(() => { if (val.length >= 4 && this.value.trim() === val) buscarCodigo(val); }, 700);
   });
-  // Paste directo (por si el lector pega todo)
-  scanInput.addEventListener('paste', function(e){
-    setTimeout(() => {
-      const val = this.value.trim();
-      if (val) buscarCodigo(val);
-    }, 50);
-  });
+  const status = document.getElementById('lectorStatus');
+  scanInput.addEventListener('focus', () => { status.innerHTML = '<i class="bi bi-check-circle me-1"></i>Listo para escanear. El lector debe enviar Enter al terminar.'; status.className = 'small text-success mb-2'; });
+  scanInput.addEventListener('blur', () => { status.innerHTML = '<i class="bi bi-info-circle me-1"></i>Pulsa «Lector» y escanea. Un lector USB o Bluetooth en modo teclado escribe el código aquí.'; status.className = 'small text-muted mb-2'; });
+  if (window.matchMedia('(pointer: fine)').matches) scanInput.focus();
 }
 
 function buscarCodigo(codigo) {
@@ -521,6 +522,7 @@ function setPaymentMethod(method) {
  
 document.addEventListener('DOMContentLoaded', function () {
   fetchCatalog();
+  document.getElementById('btnEnfocarLector').addEventListener('click', () => document.getElementById('scanInput').focus());
   document.getElementById('catalogGrid').addEventListener('click', event => {
     const card = event.target.closest('[data-product-id]');
     if (!card) return;
