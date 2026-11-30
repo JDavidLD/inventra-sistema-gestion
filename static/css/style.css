@@ -836,3 +836,8 @@ html, body {
  .activity-panel .dash-table{min-width:550px}
 }
 @media(max-width:390px){#sidebar .nav-link{font-size:.52rem}.dash-greeting h1{font-size:1.35rem}.dash-action{font-size:.68rem;padding:9px 6px}}
+
+.provider-logo-preview{width:76px;height:76px;flex:none;display:grid;place-items:center;overflow:hidden;background:#f3ece3;border:1px solid #e5d9ca;border-radius:12px;color:#bd604b;font-size:1.6rem}
+.provider-logo-preview img{width:100%;height:100%;object-fit:contain;padding:5px}
+.provider-logo-small{width:48px;height:48px;font-size:1.2rem}
+@media(max-width:768px){.table-card{max-width:100%;overflow:hidden}.table-responsive{overflow-x:auto}.content-area .row{margin-left:0;margin-right:0}}
