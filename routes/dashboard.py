@@ -95,3 +95,28 @@ def exigir_admin():
     from flask import abort
     if current_user.is_authenticated and current_user.role != 'admin':
         abort(403)
+
+
+@dashboard_bp.route('/api/mobile/resumen')
+@login_required
+def mobile_resumen():
+    from flask import jsonify
+    from models.models import Producto, Venta
+    from sqlalchemy import func
+    from datetime import datetime, timedelta
+
+    hoy = datetime.now().date()
+    ventas_hoy = db.session.query(func.sum(Venta.total)).filter(func.date(Venta.fecha) == hoy).scalar() or 0
+    bajos = Producto.query.filter(Producto.stock <= Producto.stock_minimo).order_by(Producto.stock).all()
+    semana = []
+    for dias in range(6, -1, -1):
+        fecha = hoy - timedelta(days=dias)
+        importe = db.session.query(func.sum(Venta.total)).filter(func.date(Venta.fecha) == fecha).scalar() or 0
+        semana.append(round(float(importe), 2))
+    return jsonify({
+        'ventas_hoy': round(float(ventas_hoy), 2),
+        'productos': Producto.query.count(),
+        'por_reponer': len(bajos),
+        'ventas_semana': semana,
+        'bajo_stock': [{'nombre': p.nombre, 'stock': float(p.stock), 'minimo': float(p.stock_minimo)} for p in bajos[:5]],
+    })
