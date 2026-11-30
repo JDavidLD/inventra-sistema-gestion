@@ -306,8 +306,14 @@ def list_json():
     except Exception:
         page = 1
     per = int(request.args.get('per', 32))
-    q = Producto.query.order_by(Producto.nombre).offset((page-1)*per).limit(per).all()
-    total = Producto.query.count()
+    page = max(1, page)
+    per = max(1, min(per, 100))
+    search = request.args.get('q', '').strip()[:150]
+    query = Producto.query
+    if search:
+        query = query.filter((Producto.nombre.ilike(f'%{search}%')) | (Producto.codigo_barras.ilike(f'%{search}%')))
+    total = query.count()
+    q = query.order_by(Producto.nombre).offset((page-1)*per).limit(per).all()
     return jsonify({
         'total': total,
         'page': page,
