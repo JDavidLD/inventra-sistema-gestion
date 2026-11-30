@@ -63,7 +63,7 @@
           <select id="selectProducto" class="form-select form-select-sm">
             <option value="">— Seleccionar producto manualmente —</option>
             {% for p in productos %}
-            <option value="{{ p.id }}" data-nombre="{{ p.nombre }}" data-precio="{{ p.precio_compra|int }}">{{ p.nombre }}</option>
+            <option value="{{ p.id }}" data-nombre="{{ p.nombre }}" data-precio="{{ p.precio_compra }}" data-unidad="{{ p.unidad }}">{{ p.nombre }}</option>
             {% endfor %}
           </select>
           <button type="button" class="btn btn-sm btn-outline-primary" onclick="agregarDesdeSelect()">Agregar</button>
@@ -83,14 +83,14 @@
 <script>
 let rowCount = 0;
 
-function addRow(id, nombre, precio) {
+function addRow(id, nombre, precio, unidad = 'unidad') {
   const body = document.getElementById('itemsBody');
   document.getElementById('emptyRow')?.remove();
   const tr = document.createElement('tr');
   tr.id = 'row_' + rowCount;
   tr.innerHTML = `
-    <td>${nombre}<input type="hidden" name="producto_id[]" value="${id}"/></td>
-    <td><input type="number" name="cantidad[]" class="form-control form-control-sm qty" min="1" value="1" onchange="recalc()" required/></td>
+    <td>${nombre} <small class="text-muted">(${unidad})</small><input type="hidden" name="producto_id[]" value="${id}"/></td>
+    <td><input type="number" name="cantidad[]" class="form-control form-control-sm qty" min="${unidad === 'kg' ? '0.001' : '1'}" step="${unidad === 'kg' ? '0.001' : '1'}" value="1" onchange="recalc()" required/></td>
     <td><input type="number" name="precio_unitario[]" class="form-control form-control-sm price" min="0" step="1" value="${precio}" onchange="recalc()" required/></td>
     <td class="subtotal fw-semibold">$${precio.toLocaleString('es-CO')}</td>
     <td><button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow('row_${rowCount}')"><i class="bi bi-x"></i></button></td>
@@ -114,7 +114,7 @@ function recalc() {
     const qty = tr.querySelector('.qty')?.value;
     const price = tr.querySelector('.price')?.value;
     if (qty && price) {
-      const sub = parseInt(qty) * parseFloat(price);
+      const sub = parseFloat(qty) * parseFloat(price);
       tr.querySelector('.subtotal').textContent = '$' + sub.toLocaleString('es-CO');
       total += sub;
     }
@@ -126,7 +126,7 @@ function agregarDesdeSelect() {
   const sel = document.getElementById('selectProducto');
   const opt = sel.selectedOptions[0];
   if (!opt.value) return;
-  addRow(opt.value, opt.dataset.nombre, parseInt(opt.dataset.precio));
+  addRow(opt.value, opt.dataset.nombre, parseFloat(opt.dataset.precio), opt.dataset.unidad);
   sel.value = '';
 }
 
@@ -134,7 +134,7 @@ function buscarCodigo(codigo) {
   fetch('/productos/buscar_codigo?codigo=' + encodeURIComponent(codigo))
     .then(r => r.json()).then(data => {
       if (data.found) {
-        addRow(data.id, data.nombre, parseInt(data.precio_compra));
+        addRow(data.id, data.nombre, parseFloat(data.precio_compra), data.unidad);
         document.getElementById('scanInput').value = '';
       } else {
         alert('Producto no encontrado: ' + codigo);

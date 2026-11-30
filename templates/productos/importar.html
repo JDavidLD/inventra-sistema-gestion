@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block title %}Importar productos{% endblock %}
+{% block breadcrumb %}Importar productos{% endblock %}
+{% block content %}
+<div class="table-card p-4">
+<h3 class="fw-bold">Carga masiva de productos</h3>
+<p class="text-muted">Sube un CSV UTF-8 con columnas nombre, codigo_barras, cantidad, precio_compra y precio_venta. Revisa todas las filas antes de aplicarlas.</p>
+{% if items is none %}
+<form method="POST" enctype="multipart/form-data">
+<label class="form-label" for="archivo">Archivo CSV</label>
+<input type="file" id="archivo" name="archivo" accept=".csv,text/csv" class="form-control mb-3" required>
+<button class="btn btn-primary">Revisar productos</button>
+</form>
+{% else %}
+<form method="POST" action="{{ url_for('importacion.confirmar') }}">
+<div class="table-responsive"><table class="table"><thead><tr><th>Nombre</th><th>Código</th><th>Cantidad</th><th>Costo unitario</th><th>Precio de venta</th></tr></thead><tbody>
+{% for item in items %}
+<tr>
+<td><input name="nombre[]" class="form-control" required maxlength="150" value="{{ item.nombre or '' }}"></td>
+<td><input name="codigo_barras[]" class="form-control" maxlength="50" value="{{ item.codigo_barras or '' }}"></td>
+<td><input name="cantidad[]" type="number" min="1" step="1" class="form-control" required value="{{ item.cantidad or '' }}"></td>
+<td><input name="precio_compra[]" type="number" min="0" step="0.01" class="form-control" required value="{{ item.precio_compra or 0 }}"></td>
+<td><input name="precio_venta[]" type="number" min="0" step="0.01" class="form-control" required value="{{ item.precio_venta or 0 }}"></td>
+</tr>{% endfor %}
+</tbody></table></div>
+<p class="text-muted small">Los códigos existentes sumarán stock y actualizarán el costo. Los nuevos crearán productos. La confirmación aplica todos los cambios en una sola transacción.</p>
+<button class="btn btn-primary" type="submit">Confirmar {{ items|length }} filas</button>
+<a href="{{ url_for('importacion.index') }}" class="btn btn-outline-secondary">Cancelar</a>
+</form>
+{% endif %}
+</div>
+{% endblock %}

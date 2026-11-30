@@ -30,10 +30,13 @@ def nueva():
         try:
             lineas = []
             for pid, cantidad, precio in zip(producto_ids, cantidades, precios):
-                pid_int, cantidad_int, precio_float = int(pid), int(cantidad), float(precio)
-                if cantidad_int <= 0 or precio_float < 0:
+                pid_int, cantidad_num, precio_float = int(pid), round(float(cantidad), 3), float(precio)
+                if cantidad_num <= 0 or precio_float < 0 or not all(__import__('math').isfinite(v) for v in (cantidad_num, precio_float)):
                     raise ValueError
-                lineas.append((pid_int, cantidad_int, precio_float))
+                product = Producto.query.get(pid_int)
+                if not product or (product.unidad == 'unidad' and cantidad_num % 1):
+                    raise ValueError
+                lineas.append((pid_int, cantidad_num, precio_float))
             proveedor_id = int(proveedor_id) if proveedor_id else None
         except (TypeError, ValueError):
             flash('Verifica el proveedor, las cantidades y los precios de compra.', 'danger')
@@ -81,3 +84,11 @@ def nueva():
 def detalle(id):
     compra = Compra.query.get_or_404(id)
     return render_template('compras/detalle.html', compra=compra)
+
+
+@compras_bp.before_request
+def exigir_admin():
+    from flask_login import current_user
+    from flask import abort
+    if current_user.is_authenticated and current_user.role != 'admin':
+        abort(403)

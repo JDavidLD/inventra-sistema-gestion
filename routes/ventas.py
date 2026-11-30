@@ -4,6 +4,7 @@ from models.models import Venta, DetalleVenta, Producto, MovimientoInventario
 from app import db
 from datetime import datetime
 from datetime import timedelta
+import math
 
 ventas_bp = Blueprint('ventas', __name__, url_prefix='/ventas')
 
@@ -41,13 +42,16 @@ def index():
 @login_required
 def nueva():
     productos = Producto.query.order_by(Producto.nombre).all()
+    from flask_login import current_user
+    if request.method == 'GET' and current_user.role != 'admin':
+        return redirect(url_for('ventas.cajero'))
     if request.method == 'POST':
         notas = request.form.get('notas', '').strip()
         metodo_pago = request.form.get('metodo_pago', 'Efectivo').strip() or 'Efectivo'
         producto_ids = request.form.getlist('producto_id[]')
         cantidades = request.form.getlist('cantidad[]')
 
-        es_cajero = request.form.get('cajero') == '1'
+        es_cajero = current_user.role == 'cajero' or request.form.get('cajero') == '1'
 
         if not producto_ids or len(producto_ids) != len(cantidades):
             if es_cajero:
@@ -62,8 +66,8 @@ def nueva():
         cantidades_por_producto = {}
         try:
             for pid, cantidad in zip(producto_ids, cantidades):
-                pid_int, cantidad_int = int(pid), int(cantidad)
-                if cantidad_int <= 0:
+                pid_int, cantidad_int = int(pid), round(float(cantidad), 3)
+                if not math.isfinite(cantidad_int) or cantidad_int <= 0 or cantidad_int > 100000:
                     raise ValueError
                 cantidades_por_producto[pid_int] = cantidades_por_producto.get(pid_int, 0) + cantidad_int
         except (TypeError, ValueError):
@@ -80,6 +84,8 @@ def nueva():
             errores.append('Uno o más productos ya no existen.')
         for pid, cantidad in cantidades_por_producto.items():
             producto = por_id.get(pid)
+            if producto and producto.unidad == 'unidad' and cantidad % 1:
+                errores.append(f'Cantidad entera requerida para {producto.nombre}.')
             if producto and producto.stock < cantidad:
                 errores.append(f'Stock insuficiente para "{producto.nombre}" (disponible: {producto.stock}).')
         if errores:
@@ -114,7 +120,7 @@ def nueva():
         if es_cajero:
             try:
                 recibido = float(request.form.get('pago', '0'))
-                if recibido < venta.total:
+                if not math.isfinite(recibido) or recibido < venta.total:
                     db.session.rollback()
                     return jsonify(ok=False, error='El valor recibido no puede ser menor que el total de la venta.')
             except (TypeError, ValueError):
@@ -147,3 +153,11 @@ def detalle(id):
 def cajero():
     productos = Producto.query.filter(Producto.stock > 0).order_by(Producto.nombre).all()
     return render_template('ventas/cajero.html', productos=productos)
+
+
+@ventas_bp.before_request
+def restringir_ventas():
+    from flask_login import current_user
+    from flask import abort
+    if current_user.is_authenticated and current_user.role != 'admin' and request.endpoint not in {'ventas.cajero', 'ventas.nueva'}:
+        abort(403)

@@ -23,6 +23,7 @@
     <div class="sidebar-illustration"><span>Inventario y ventas<br>para tu tienda de barrio</span><img src="{{ url_for('static', filename='img/inventra-storefront.png') }}" alt="Ilustración de tienda de barrio"></div>
 
     <ul class="nav flex-column">
+      {% if current_user.role == 'admin' %}
       <li class="nav-item">
         <a class="nav-link {% if request.endpoint == 'dashboard.index' %}active{% endif %}"
            href="{{ url_for('dashboard.index') }}">
@@ -53,19 +54,21 @@
           <i class="bi bi-receipt"></i><span>Ventas</span>
         </a>
       </li>
+      {% endif %}
       <li class="nav-item">
         <a class="nav-link {% if request.endpoint == 'ventas.cajero' %}active{% endif %}"
            href="{{ url_for('ventas.cajero') }}">
           <i class="bi bi-shop"></i><span>Punto de venta</span>
         </a>
       </li>
+      {% if current_user.role == 'admin' %}<li class="nav-item"><a class="nav-link" href="{{ url_for('backup.respaldo') }}"><i class="bi bi-download"></i><span>Respaldo</span></a></li><li class="nav-item"><a class="nav-link" href="{{ url_for('caja.cierres') }}"><i class="bi bi-calculator"></i><span>Cierre de caja</span></a></li><li class="nav-item"><a class="nav-link" href="{{ url_for('auth.usuarios') }}"><i class="bi bi-people"></i><span>Usuarios</span></a></li>{% endif %}
     </ul>
 
     <div class="sidebar-footer">
       <div class="avatar">{{ current_user.username[0].upper() }}</div>
       <div class="user-info">
         <div class="user-name">{{ current_user.username }}</div>
-        <div class="user-role">Administrador</div>
+        <div class="user-role">{{ "Administrador" if current_user.role == "admin" else "Cajero" }}</div>
       </div>
       <a href="{{ url_for('auth.logout') }}" class="logout-btn" title="Cerrar sesión">
         <i class="bi bi-box-arrow-right"></i>

@@ -5,6 +5,8 @@ from models.user import User
 import os
 from werkzeug.utils import secure_filename
 import uuid
+from functools import wraps
+from flask_login import current_user
 
 auth_bp = Blueprint('auth', __name__)
 
@@ -16,7 +18,7 @@ def login():
         user = User.query.filter_by(username=username).first()
         if user and check_password_hash(user.password_hash, password):
             login_user(user)
-            return redirect(url_for('dashboard.index'))
+            return redirect(url_for('ventas.cajero' if user.role == 'cajero' else 'dashboard.index'))
         flash('Usuario o contraseña incorrectos.', 'danger')
     return render_template('login.html')
 
@@ -78,3 +80,29 @@ def reset_db():
 def logout():
     logout_user()
     return redirect(url_for('auth.login'))
+
+
+def admin_required(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if not current_user.is_authenticated or current_user.role != 'admin':
+            abort(403)
+        return view(*args, **kwargs)
+    return wrapped
+
+@auth_bp.route('/usuarios', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def usuarios():
+    from app import db
+    if request.method == 'POST':
+        username = request.form.get('username', '').strip()
+        password = request.form.get('password', '')
+        if not username or len(password) < 12 or User.query.filter_by(username=username).first():
+            flash('Usa un usuario nuevo y contraseña de al menos 12 caracteres.', 'danger')
+        else:
+            db.session.add(User(username=username, password_hash=generate_password_hash(password), role='cajero'))
+            db.session.commit()
+            flash('Cajero creado.', 'success')
+        return redirect(url_for('auth.usuarios'))
+    return render_template('usuarios.html', users=User.query.order_by(User.username).all())

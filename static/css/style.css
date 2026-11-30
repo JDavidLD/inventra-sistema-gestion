@@ -856,3 +856,5 @@ html, body {
 #sidebar .nav-link.active{box-shadow:none}
 .product-remote-image{object-fit:contain}
 @media(max-width:768px){#sidebar .nav{padding:0;gap:0}#sidebar .nav-link{padding:4px 1px;font-size:.61rem}}
+
+@media(max-width:768px){#sidebar{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}#sidebar .nav{width:max-content;min-width:100%;justify-content:flex-start}#sidebar .nav-item{flex:0 0 78px}#sidebar .nav-link{font-size:.57rem}}

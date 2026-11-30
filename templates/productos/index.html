@@ -5,7 +5,7 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
   <h5 class="fw-bold mb-0">Productos</h5>
-  <div class="d-flex gap-2"><a href="{{ url_for('productos.movimientos') }}" class="btn btn-outline-secondary"><i class="bi bi-clock-history me-1"></i>Movimientos</a><a href="{{ url_for('productos.nuevo') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Nuevo Producto</a></div>
+  <div class="d-flex gap-2"><a href="{{ url_for('importacion.index') }}" class="btn btn-outline-primary"><i class="bi bi-upload me-1"></i>Importar CSV</a><a href="{{ url_for('productos.movimientos') }}" class="btn btn-outline-secondary"><i class="bi bi-clock-history me-1"></i>Movimientos</a><a href="{{ url_for('productos.nuevo') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Nuevo Producto</a></div>
 </div>
 
 <div class="card table-card mb-3 p-3">
@@ -42,7 +42,7 @@
       <div class="card h-100 shadow-sm border-0">
         <div class="ratio ratio-4x3 bg-light d-flex align-items-center justify-content-center p-3">
           {% if p.image_filename %}
-          <img src="{{ url_for('static', filename='img/products/' + p.image_filename) }}" class="mw-100 mh-100" style="object-fit:contain;"/>
+          <img src="{{ (url_for('productos.imagen', id=p.id) if p.image_filename == 'db' else url_for('static', filename='img/products/' + p.image_filename)) }}" class="mw-100 mh-100" style="object-fit:contain;"/>
           {% else %}
           <img src="{{ url_for('static', filename='img/no-image.svg') }}" data-product-barcode="{{ p.codigo_barras or '' }}" class="mw-100 mh-100" style="object-fit:contain;" alt="{{ p.nombre }}"/>
           {% endif %}

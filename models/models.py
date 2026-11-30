@@ -23,8 +23,9 @@ class Producto(db.Model):
     descripcion = db.Column(db.String(300))
     precio_compra = db.Column(db.Float, nullable=False, default=0)
     precio_venta = db.Column(db.Float, nullable=False, default=0)
-    stock = db.Column(db.Integer, nullable=False, default=0)
-    stock_minimo = db.Column(db.Integer, nullable=False, default=5)
+    stock = db.Column(db.Numeric(12, 3, asdecimal=False), nullable=False, default=0)
+    unidad = db.Column(db.String(12), nullable=False, default='unidad')
+    stock_minimo = db.Column(db.Numeric(12, 3, asdecimal=False), nullable=False, default=5)
     proveedor_id = db.Column(db.Integer, db.ForeignKey('proveedores.id'), nullable=True)
     categoria = db.Column(db.String(80), nullable=True, default='Otros')
     creado_en = db.Column(db.DateTime, default=datetime.now)
@@ -57,7 +58,7 @@ class DetalleCompra(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     compra_id = db.Column(db.Integer, db.ForeignKey('compras.id'), nullable=False)
     producto_id = db.Column(db.Integer, db.ForeignKey('productos.id'), nullable=False)
-    cantidad = db.Column(db.Integer, nullable=False)
+    cantidad = db.Column(db.Numeric(12, 3, asdecimal=False), nullable=False)
     precio_unitario = db.Column(db.Float, nullable=False)
 
     @property
@@ -79,7 +80,7 @@ class DetalleVenta(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     venta_id = db.Column(db.Integer, db.ForeignKey('ventas.id'), nullable=False)
     producto_id = db.Column(db.Integer, db.ForeignKey('productos.id'), nullable=False)
-    cantidad = db.Column(db.Integer, nullable=False)
+    cantidad = db.Column(db.Numeric(12, 3, asdecimal=False), nullable=False)
     precio_unitario = db.Column(db.Float, nullable=False)
     precio_compra = db.Column(db.Float, nullable=False)
 
@@ -96,9 +97,9 @@ class MovimientoInventario(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     producto_id = db.Column(db.Integer, db.ForeignKey('productos.id'), nullable=False, index=True)
     tipo = db.Column(db.String(30), nullable=False)
-    cantidad = db.Column(db.Integer, nullable=False)
-    stock_anterior = db.Column(db.Integer, nullable=False)
-    stock_nuevo = db.Column(db.Integer, nullable=False)
+    cantidad = db.Column(db.Numeric(12, 3, asdecimal=False), nullable=False)
+    stock_anterior = db.Column(db.Numeric(12, 3, asdecimal=False), nullable=False)
+    stock_nuevo = db.Column(db.Numeric(12, 3, asdecimal=False), nullable=False)
     motivo = db.Column(db.String(300))
     fecha = db.Column(db.DateTime, default=datetime.now, nullable=False, index=True)
     compra_id = db.Column(db.Integer, db.ForeignKey('compras.id'), nullable=True)
@@ -107,3 +108,24 @@ class MovimientoInventario(db.Model):
     producto = db.relationship('Producto', backref=db.backref('movimientos_stock', lazy=True))
     compra = db.relationship('Compra', backref=db.backref('movimientos_stock', lazy=True))
     venta = db.relationship('Venta', backref=db.backref('movimientos_stock', lazy=True))
+
+
+class CierreCaja(db.Model):
+    __tablename__ = 'cierres_caja'
+    id = db.Column(db.Integer, primary_key=True)
+    fecha = db.Column(db.Date, unique=True, nullable=False)
+    efectivo_sistema = db.Column(db.Float, nullable=False)
+    transferencias_sistema = db.Column(db.Float, nullable=False)
+    efectivo_declarado = db.Column(db.Float, nullable=False)
+    diferencia = db.Column(db.Float, nullable=False)
+    usuario_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    creado_en = db.Column(db.DateTime, default=datetime.now, nullable=False)
+
+
+class ProductoImagen(db.Model):
+    __tablename__ = 'producto_imagenes'
+    id = db.Column(db.Integer, primary_key=True)
+    producto_id = db.Column(db.Integer, db.ForeignKey('productos.id'), unique=True, nullable=False)
+    datos = db.Column(db.LargeBinary, nullable=False)
+    mime = db.Column(db.String(30), nullable=False)
+    producto = db.relationship('Producto', backref=db.backref('imagen_guardada', uselist=False))

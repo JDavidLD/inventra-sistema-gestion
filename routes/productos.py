@@ -4,7 +4,7 @@ import sqlite3
 from flask import Blueprint, render_template, redirect, url_for, request, flash, jsonify, current_app
 from werkzeug.utils import secure_filename
 from flask_login import login_required
-from models.models import Producto, Proveedor, MovimientoInventario
+from models.models import Producto, Proveedor, MovimientoInventario, ProductoImagen
 from app import db
 
 productos_bp = Blueprint('productos', __name__, url_prefix='/productos')
@@ -31,7 +31,7 @@ def ensure_producto_schema():
             conn.commit()
             cursor.execute("PRAGMA table_info(productos)")
             columns = {row[1]: row for row in cursor.fetchall()}
-        if 'codigo_barras' in columns and columns['codigo_barras'][3] == 1:
+        if 'codigo_barras' in columns and columns['codigo_barras'][3] == 1 and 'unidad' not in columns:
             cursor.execute("PRAGMA foreign_keys=off")
             cursor.execute("BEGIN TRANSACTION")
             cursor.execute("CREATE TABLE productos_new (\n"
@@ -41,8 +41,9 @@ def ensure_producto_schema():
                            "\tdescripcion VARCHAR(300), \n"
                            "\tprecio_compra FLOAT NOT NULL, \n"
                            "\tprecio_venta FLOAT NOT NULL, \n"
-                           "\tstock INTEGER NOT NULL, \n"
-                           "\tstock_minimo INTEGER NOT NULL, \n"
+                           "\tstock NUMERIC(12,3) NOT NULL, \n"
+                           "\tstock_minimo NUMERIC(12,3) NOT NULL, \n"
+                           "\tunidad VARCHAR(12) NOT NULL DEFAULT 'unidad', \n"
                            "\tproveedor_id INTEGER, \n"
                            "\tcategoria VARCHAR(80), \n"
                            "\tcreado_en DATETIME, \n"
@@ -65,18 +66,35 @@ def ensure_producto_schema():
             conn.close()
 
 def save_image(file_storage):
-    filename = secure_filename(file_storage.filename)
-    if not filename:
+    raw = file_storage.read(2 * 1024 * 1024 + 1)
+    if len(raw) > 2 * 1024 * 1024:
         return None
-    ext = filename.rsplit('.', 1)[-1].lower() if '.' in filename else ''
-    if ext not in ALLOWED_EXT:
+    if raw.startswith(b'\x89PNG\r\n\x1a\n'):
+        mime = 'image/png'
+    elif raw.startswith(b'\xff\xd8\xff'):
+        mime = 'image/jpeg'
+    elif raw.startswith((b'GIF87a', b'GIF89a')):
+        mime = 'image/gif'
+    elif raw[:4] == b'RIFF' and raw[8:12] == b'WEBP':
+        mime = 'image/webp'
+    else:
         return None
-    folder = os.path.join(current_app.static_folder, 'img', 'products')
-    os.makedirs(folder, exist_ok=True)
-    new_name = f"{uuid.uuid4().hex}.{ext}"
-    path = os.path.join(folder, new_name)
-    file_storage.save(path)
-    return new_name
+    return raw, mime
+
+@productos_bp.route('/imagen/<int:id>')
+@login_required
+def imagen(id):
+    from flask import Response
+    picture = ProductoImagen.query.filter_by(producto_id=id).first_or_404()
+    return Response(picture.datos, mimetype=picture.mime,
+        headers={'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff'})
+
+def image_url(product):
+    if product.image_filename == 'db':
+        return url_for('productos.imagen', id=product.id)
+    if product.image_filename:
+        return url_for('static', filename='img/products/' + product.image_filename)
+    return None
 
 @productos_bp.route('/')
 @login_required
@@ -111,11 +129,13 @@ def nuevo():
             flash('Ya existe un producto con ese código de barras.', 'danger')
             return render_template('productos/form.html', proveedores=proveedores, categorias=CATEGORIAS)
         try:
-            stock_inicial = int(request.form.get('stock', 0))
+            stock_inicial = float(request.form.get('stock', 0))
             precio_compra = float(request.form.get('precio_compra', 0))
             precio_venta = float(request.form.get('precio_venta', 0))
-            stock_minimo = int(request.form.get('stock_minimo', 5))
+            stock_minimo = float(request.form.get('stock_minimo', 5))
             proveedor_id = int(request.form.get('proveedor_id')) if request.form.get('proveedor_id') else None
+            if request.form.get('unidad', 'unidad') == 'unidad' and (stock_inicial % 1 or stock_minimo % 1):
+                raise ValueError
             if stock_inicial < 0 or precio_compra < 0 or precio_venta < 0 or stock_minimo < 0:
                 raise ValueError
         except (TypeError, ValueError):
@@ -132,6 +152,7 @@ def nuevo():
             precio_compra=precio_compra,
             precio_venta=precio_venta,
             stock=stock_inicial,
+            unidad=request.form.get('unidad', 'unidad') if request.form.get('unidad') in {'unidad', 'kg'} else 'unidad',
             stock_minimo=stock_minimo,
             proveedor_id=proveedor_id
         )
@@ -140,7 +161,8 @@ def nuevo():
         if img and img.filename:
             saved = save_image(img)
             if saved:
-                p.image_filename = saved
+                db.session.add(ProductoImagen(producto=p, datos=saved[0], mime=saved[1]))
+                p.image_filename = 'db'
         db.session.add(p)
         db.session.flush()
         if stock_inicial > 0:
@@ -169,11 +191,13 @@ def editar(id):
             flash('Ya existe otro producto con ese código de barras.', 'danger')
             return render_template('productos/form.html', producto=p, proveedores=proveedores, categorias=CATEGORIAS)
         try:
-            stock_nuevo = int(request.form.get('stock', 0))
+            stock_nuevo = float(request.form.get('stock', 0))
             precio_compra = float(request.form.get('precio_compra', 0))
             precio_venta = float(request.form.get('precio_venta', 0))
-            stock_minimo = int(request.form.get('stock_minimo', 5))
+            stock_minimo = float(request.form.get('stock_minimo', 5))
             proveedor_id = int(request.form.get('proveedor_id')) if request.form.get('proveedor_id') else None
+            if request.form.get('unidad', 'unidad') == 'unidad' and (stock_nuevo % 1 or stock_minimo % 1):
+                raise ValueError
             if stock_nuevo < 0 or precio_compra < 0 or precio_venta < 0 or stock_minimo < 0:
                 raise ValueError
         except (TypeError, ValueError):
@@ -193,6 +217,7 @@ def editar(id):
         p.precio_compra = precio_compra
         p.precio_venta = precio_venta
         p.stock = stock_nuevo
+        p.unidad = request.form.get('unidad', 'unidad') if request.form.get('unidad') in {'unidad', 'kg'} else 'unidad'
         p.stock_minimo = stock_minimo
         p.proveedor_id = proveedor_id
         if stock_nuevo != stock_anterior:
@@ -206,15 +231,12 @@ def editar(id):
         if img and img.filename:
             saved = save_image(img)
             if saved:
-                # remove old image
-                if p.image_filename:
-                    old_path = os.path.join(current_app.static_folder, 'img', 'products', p.image_filename)
-                    try:
-                        if os.path.exists(old_path):
-                            os.remove(old_path)
-                    except Exception:
-                        pass
-                p.image_filename = saved
+                picture = ProductoImagen.query.filter_by(producto_id=p.id).first()
+                if picture:
+                    picture.datos, picture.mime = saved
+                else:
+                    db.session.add(ProductoImagen(producto=p, datos=saved[0], mime=saved[1]))
+                p.image_filename = 'db'
         db.session.commit()
         flash('Producto actualizado.', 'success')
         return redirect(url_for('productos.index'))
@@ -227,8 +249,11 @@ def eliminar(id):
     if p.detalles_venta or p.detalles_compra or p.movimientos_stock:
         flash('Este producto tiene movimientos históricos y no se puede eliminar. Desactívalo o déjalo con stock cero.', 'warning')
         return redirect(url_for('productos.index'))
+    picture = ProductoImagen.query.filter_by(producto_id=p.id).first()
+    if picture:
+        db.session.delete(picture)
     # delete image file if exists
-    if p.image_filename:
+    if p.image_filename and p.image_filename != 'db':
         try:
             path = os.path.join(current_app.static_folder, 'img', 'products', p.image_filename)
             if os.path.exists(path):
@@ -248,8 +273,8 @@ def buscar_codigo():
     if p:
         return jsonify({'found': True, 'id': p.id, 'nombre': p.nombre,
                         'precio_venta': p.precio_venta, 'precio_compra': p.precio_compra,
-                        'stock': p.stock,
-                        'image_url': url_for('static', filename='img/products/' + p.image_filename) if p.image_filename else None})
+                        'stock': p.stock, 'unidad': p.unidad,
+                        'image_url': image_url(p)})
     return jsonify({'found': False})
 
 @productos_bp.route('/buscar_nombre')
@@ -267,9 +292,9 @@ def buscar_nombre():
         'codigo_barras': p.codigo_barras,
         'precio_venta': p.precio_venta,
         'precio_compra': p.precio_compra,
-        'stock': p.stock
-        ,
-        'image_url': url_for('static', filename='img/products/' + p.image_filename) if p.image_filename else None
+        'stock': p.stock,
+        'unidad': p.unidad,
+        'image_url': image_url(p)
     } for p in resultados])
 
 
@@ -293,6 +318,14 @@ def list_json():
             'codigo_barras': p.codigo_barras,
             'precio_venta': p.precio_venta,
             'stock': p.stock,
-            'image_url': url_for('static', filename='img/products/' + p.image_filename) if p.image_filename else None
+            'image_url': image_url(p)
         } for p in q]
     })
+
+
+@productos_bp.before_request
+def exigir_admin():
+    from flask_login import current_user
+    from flask import abort
+    if current_user.is_authenticated and current_user.role != 'admin' and request.endpoint not in {'productos.buscar_codigo', 'productos.buscar_nombre', 'productos.list_json', 'productos.imagen'}:
+        abort(403)
