@@ -302,5 +302,5 @@ def list_json():
 def exigir_admin():
     from flask_login import current_user
     from flask import abort
-    if current_user.is_authenticated and current_user.role != 'admin':
+    if current_user.is_authenticated and current_user.role != 'admin' and request.endpoint not in {'productos.buscar_codigo', 'productos.buscar_nombre', 'productos.list_json'}:
         abort(403)
