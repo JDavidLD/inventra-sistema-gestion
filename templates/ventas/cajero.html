@@ -5,6 +5,7 @@
 {% block content %}
 {% include 'partials/scanner_modal.html' %}
  
+{% if cerrada %}<div class="alert alert-info"><i class="bi bi-lock me-1"></i>La caja ya se cerró hoy. Las ventas se reanudan mañana.</div>{% endif %}
 <div class="row g-3">
  
   <!-- LEFT: Cesta arriba, catálogo abajo -->
@@ -40,7 +41,7 @@
  
     <!-- CATÁLOGO -->
     <div class="card form-card p-3">
-      <div class="d-flex gap-2 mb-3">
+      <div class="d-flex gap-2 mb-3 pos-search">
         <input type="text" id="searchInput" class="form-control" placeholder="Buscar producto…" autocomplete="off" oninput="buscarTexto(this.value)"/>
         <input type="text" id="scanInput" class="form-control ms-2" placeholder="Código / Escanear" autocomplete="off" style="max-width:220px" />
         <button type="button" class="btn btn-outline-secondary" id="btnCamara" title="Cámara"><i class="bi bi-camera fs-5"></i></button>
@@ -59,7 +60,7 @@
  
   <!-- RIGHT: Resumen compacto -->
   <div class="col-12 col-lg-5">
-    <div class="card form-card p-3 sticky-top" style="top: 70px">
+    <div class="card form-card p-3 sticky-top pos-summary" style="top: 70px">
       <div class="d-flex align-items-center justify-content-between mb-2">
         <span class="fw-bold small text-uppercase text-muted">Resumen</span>
         <button class="btn btn-outline-danger btn-sm py-0" onclick="limpiarTodo()">
@@ -349,7 +350,7 @@ function recalc() {
   if (totalEl) totalEl.textContent = '$' + total.toLocaleString('es-CO');
   if (btnTotalEl) btnTotalEl.textContent = '$' + total.toLocaleString('es-CO');
   if (itemCountEl) itemCountEl.textContent = count;
-  if (btnCobrarEl) btnCobrarEl.disabled = !items.length;
+  if (btnCobrarEl) btnCobrarEl.disabled = !items.length || {{ 'true' if cerrada else 'false' }};
   calcularCambio();
 }
  
@@ -366,7 +367,7 @@ function calcularCambio() {
 }
  
 function registrarVenta() {
-  if (!items.length) return;
+  if (!items.length || {{ 'true' if cerrada else 'false' }}) return;
   const btn = document.getElementById('btnCobrar');
   btn.disabled = true;
   btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Procesando…';
@@ -426,11 +427,11 @@ function registrarVenta() {
     })
     .catch(error => {
       console.error('Fetch error:', error);
-      showMsg('❌ Error interno del servidor', 'danger');
+      if (!error.message.startsWith('Error del servidor:')) showMsg('❌ Error interno del servidor', 'danger');
     })
     .finally(() => {
       if (btn) {
-        btn.disabled = !items.length;
+        btn.disabled = !items.length || {{ 'true' if cerrada else 'false' }};
         btn.innerHTML = '<i class="bi bi-lock-fill me-2"></i>Cobrar <span id="btnTotalText">$' +
           items.reduce((s,i) => s + i.precio * i.cantidad, 0).toLocaleString('es-CO') + '</span>';
       }
