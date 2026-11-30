@@ -41,6 +41,7 @@ def create_app():
     from routes.importacion import importacion_bp
     from routes.caja import caja_bp
     from routes.backup import backup_bp
+    from routes.reposicion import reposicion_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
@@ -51,6 +52,7 @@ def create_app():
     app.register_blueprint(importacion_bp)
     app.register_blueprint(caja_bp)
     app.register_blueprint(backup_bp)
+    app.register_blueprint(reposicion_bp)
 
     with app.app_context():
         db.create_all()
