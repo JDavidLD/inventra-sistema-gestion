@@ -111,11 +111,13 @@ def nuevo():
             flash('Ya existe un producto con ese código de barras.', 'danger')
             return render_template('productos/form.html', proveedores=proveedores, categorias=CATEGORIAS)
         try:
-            stock_inicial = int(request.form.get('stock', 0))
+            stock_inicial = float(request.form.get('stock', 0))
             precio_compra = float(request.form.get('precio_compra', 0))
             precio_venta = float(request.form.get('precio_venta', 0))
-            stock_minimo = int(request.form.get('stock_minimo', 5))
+            stock_minimo = float(request.form.get('stock_minimo', 5))
             proveedor_id = int(request.form.get('proveedor_id')) if request.form.get('proveedor_id') else None
+            if request.form.get('unidad', 'unidad') == 'unidad' and (stock_inicial % 1 or stock_minimo % 1):
+                raise ValueError
             if stock_inicial < 0 or precio_compra < 0 or precio_venta < 0 or stock_minimo < 0:
                 raise ValueError
         except (TypeError, ValueError):
@@ -132,6 +134,7 @@ def nuevo():
             precio_compra=precio_compra,
             precio_venta=precio_venta,
             stock=stock_inicial,
+            unidad=request.form.get('unidad', 'unidad') if request.form.get('unidad') in {'unidad', 'kg'} else 'unidad',
             stock_minimo=stock_minimo,
             proveedor_id=proveedor_id
         )
@@ -169,11 +172,13 @@ def editar(id):
             flash('Ya existe otro producto con ese código de barras.', 'danger')
             return render_template('productos/form.html', producto=p, proveedores=proveedores, categorias=CATEGORIAS)
         try:
-            stock_nuevo = int(request.form.get('stock', 0))
+            stock_nuevo = float(request.form.get('stock', 0))
             precio_compra = float(request.form.get('precio_compra', 0))
             precio_venta = float(request.form.get('precio_venta', 0))
-            stock_minimo = int(request.form.get('stock_minimo', 5))
+            stock_minimo = float(request.form.get('stock_minimo', 5))
             proveedor_id = int(request.form.get('proveedor_id')) if request.form.get('proveedor_id') else None
+            if request.form.get('unidad', 'unidad') == 'unidad' and (stock_nuevo % 1 or stock_minimo % 1):
+                raise ValueError
             if stock_nuevo < 0 or precio_compra < 0 or precio_venta < 0 or stock_minimo < 0:
                 raise ValueError
         except (TypeError, ValueError):
@@ -193,6 +198,7 @@ def editar(id):
         p.precio_compra = precio_compra
         p.precio_venta = precio_venta
         p.stock = stock_nuevo
+        p.unidad = request.form.get('unidad', 'unidad') if request.form.get('unidad') in {'unidad', 'kg'} else 'unidad'
         p.stock_minimo = stock_minimo
         p.proveedor_id = proveedor_id
         if stock_nuevo != stock_anterior:
@@ -248,7 +254,7 @@ def buscar_codigo():
     if p:
         return jsonify({'found': True, 'id': p.id, 'nombre': p.nombre,
                         'precio_venta': p.precio_venta, 'precio_compra': p.precio_compra,
-                        'stock': p.stock,
+                        'stock': p.stock, 'unidad': p.unidad,
                         'image_url': url_for('static', filename='img/products/' + p.image_filename) if p.image_filename else None})
     return jsonify({'found': False})
 
