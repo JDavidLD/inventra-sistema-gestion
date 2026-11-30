@@ -81,3 +81,11 @@ def nueva():
 def detalle(id):
     compra = Compra.query.get_or_404(id)
     return render_template('compras/detalle.html', compra=compra)
+
+
+@compras_bp.before_request
+def exigir_admin():
+    from flask_login import current_user
+    from flask import abort
+    if current_user.is_authenticated and current_user.role != 'admin':
+        abort(403)
