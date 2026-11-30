@@ -51,6 +51,7 @@ def create_app():
     with app.app_context():
         db.create_all()
         _ensure_sqlite_schema(app)
+        _ensure_role_schema()
         _seed_admin()
 
     return app
@@ -93,4 +94,11 @@ def _seed_admin():
             print(f'Cuenta inicial creada: usuario={username}; contraseña temporal={password}')
     elif configured_password:
         admin.password_hash = generate_password_hash(configured_password)
+        db.session.commit()
+
+
+def _ensure_role_schema():
+    from sqlalchemy import inspect, text
+    if 'role' not in {column['name'] for column in inspect(db.engine).get_columns('users')}:
+        db.session.execute(text("ALTER TABLE users ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'admin'"))
         db.session.commit()
