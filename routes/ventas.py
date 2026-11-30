@@ -159,7 +159,8 @@ def detalle(id):
 @login_required
 def cajero():
     productos = Producto.query.filter(Producto.stock > 0).order_by(Producto.nombre).all()
-    return render_template('ventas/cajero.html', productos=productos)
+    cerrada = CierreCaja.query.filter_by(fecha=datetime.now(ZoneInfo('America/Bogota')).date()).first() is not None
+    return render_template('ventas/cajero.html', productos=productos, cerrada=cerrada)
 
 
 @ventas_bp.before_request
