@@ -248,8 +248,11 @@ def eliminar(id):
     if p.detalles_venta or p.detalles_compra or p.movimientos_stock:
         flash('Este producto tiene movimientos históricos y no se puede eliminar. Desactívalo o déjalo con stock cero.', 'warning')
         return redirect(url_for('productos.index'))
+    picture = ProductoImagen.query.filter_by(producto_id=p.id).first()
+    if picture:
+        db.session.delete(picture)
     # delete image file if exists
-    if p.image_filename:
+    if p.image_filename and p.image_filename != 'db':
         try:
             path = os.path.join(current_app.static_folder, 'img', 'products', p.image_filename)
             if os.path.exists(path):
@@ -288,8 +291,8 @@ def buscar_nombre():
         'codigo_barras': p.codigo_barras,
         'precio_venta': p.precio_venta,
         'precio_compra': p.precio_compra,
-        'stock': p.stock
-        ,
+        'stock': p.stock,
+        'unidad': p.unidad,
         'image_url': image_url(p)
     } for p in resultados])
 
