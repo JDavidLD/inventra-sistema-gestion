@@ -65,8 +65,8 @@ def nueva():
         cantidades_por_producto = {}
         try:
             for pid, cantidad in zip(producto_ids, cantidades):
-                pid_int, cantidad_int = int(pid), int(cantidad)
-                if cantidad_int <= 0:
+                pid_int, cantidad_int = int(pid), round(float(cantidad), 3)
+                if cantidad_int <= 0 or cantidad_int > 100000:
                     raise ValueError
                 cantidades_por_producto[pid_int] = cantidades_por_producto.get(pid_int, 0) + cantidad_int
         except (TypeError, ValueError):
@@ -83,6 +83,8 @@ def nueva():
             errores.append('Uno o más productos ya no existen.')
         for pid, cantidad in cantidades_por_producto.items():
             producto = por_id.get(pid)
+            if producto and producto.unidad == 'unidad' and cantidad % 1:
+                errores.append(f'Cantidad entera requerida para {producto.nombre}.')
             if producto and producto.stock < cantidad:
                 errores.append(f'Stock insuficiente para "{producto.nombre}" (disponible: {producto.stock}).')
         if errores:
