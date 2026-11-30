@@ -31,7 +31,7 @@ def ensure_producto_schema():
             conn.commit()
             cursor.execute("PRAGMA table_info(productos)")
             columns = {row[1]: row for row in cursor.fetchall()}
-        if 'codigo_barras' in columns and columns['codigo_barras'][3] == 1:
+        if 'codigo_barras' in columns and columns['codigo_barras'][3] == 1 and 'unidad' not in columns:
             cursor.execute("PRAGMA foreign_keys=off")
             cursor.execute("BEGIN TRANSACTION")
             cursor.execute("CREATE TABLE productos_new (\n"
@@ -41,8 +41,9 @@ def ensure_producto_schema():
                            "\tdescripcion VARCHAR(300), \n"
                            "\tprecio_compra FLOAT NOT NULL, \n"
                            "\tprecio_venta FLOAT NOT NULL, \n"
-                           "\tstock INTEGER NOT NULL, \n"
-                           "\tstock_minimo INTEGER NOT NULL, \n"
+                           "\tstock NUMERIC(12,3) NOT NULL, \n"
+                           "\tstock_minimo NUMERIC(12,3) NOT NULL, \n"
+                           "\tunidad VARCHAR(12) NOT NULL DEFAULT 'unidad', \n"
                            "\tproveedor_id INTEGER, \n"
                            "\tcategoria VARCHAR(80), \n"
                            "\tcreado_en DATETIME, \n"
