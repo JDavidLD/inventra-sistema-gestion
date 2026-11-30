@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 135" role="img" aria-label="Tienda de barrio">
+<rect width="180" height="135" fill="#17212e"/><path d="M0 101c13-12 23-14 37-9M147 103c11-12 22-11 33-7" stroke="#456b3d" stroke-width="12" fill="none"/>
+<rect x="26" y="47" width="128" height="80" rx="3" fill="#bd6b3e"/><rect x="34" y="58" width="112" height="65" fill="#23454b"/>
+<path d="M22 48l16-25h104l16 25z" fill="#e6ba81"/><path d="M23 48l14-25h16L42 48zm32 0 7-25h16l-3 25zm33 0V23h17l3 25zm33 0-7-25h17l13 25z" fill="#ca5b39"/>
+<path d="M22 48c0 10 16 10 16 0 0 10 17 10 17 0 0 10 17 10 17 0 0 10 17 10 17 0 0 10 17 10 17 0 0 10 17 10 17 0 0 10 17 10 17 0 0 10 16 10 16 0" fill="none" stroke="#f9d69e" stroke-width="4"/>
+<rect x="41" y="66" width="25" height="50" fill="#162f36"/><rect x="75" y="63" width="42" height="58" fill="#f8c780"/><path d="M96 63v58" stroke="#b35d35" stroke-width="3"/><rect x="123" y="68" width="17" height="45" fill="#193e44"/>
+<circle cx="82" cy="79" r="7" fill="#eb8a39"/><circle cx="99" cy="78" r="8" fill="#e5aa31"/><circle cx="105" cy="96" r="7" fill="#cd5f36"/><circle cx="85" cy="97" r="7" fill="#e6ba52"/>
+<rect x="19" y="112" width="28" height="17" rx="2" fill="#865638"/><path d="M31 112l-11-26m13 25 7-28m-8 26L15 91" stroke="#65844d" stroke-width="5"/>
+<rect x="151" y="107" width="18" height="22" fill="#b8623d"/><path d="M160 107V88m0 12-8-11m8 11 9-14" stroke="#6e9b52" stroke-width="5"/>
+<path d="M8 129h166" stroke="#e6aa63" stroke-width="4"/></svg>
