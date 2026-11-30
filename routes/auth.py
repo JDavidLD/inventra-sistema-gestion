@@ -18,7 +18,7 @@ def login():
         user = User.query.filter_by(username=username).first()
         if user and check_password_hash(user.password_hash, password):
             login_user(user)
-            return redirect(url_for('dashboard.index'))
+            return redirect(url_for('ventas.cajero' if user.role == 'cajero' else 'dashboard.index'))
         flash('Usuario o contraseña incorrectos.', 'danger')
     return render_template('login.html')
 
