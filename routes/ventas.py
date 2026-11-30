@@ -41,6 +41,9 @@ def index():
 @login_required
 def nueva():
     productos = Producto.query.order_by(Producto.nombre).all()
+    from flask_login import current_user
+    if request.method == 'GET' and current_user.role != 'admin':
+        return redirect(url_for('ventas.cajero'))
     if request.method == 'POST':
         notas = request.form.get('notas', '').strip()
         metodo_pago = request.form.get('metodo_pago', 'Efectivo').strip() or 'Efectivo'
@@ -147,3 +150,11 @@ def detalle(id):
 def cajero():
     productos = Producto.query.filter(Producto.stock > 0).order_by(Producto.nombre).all()
     return render_template('ventas/cajero.html', productos=productos)
+
+
+@ventas_bp.before_request
+def restringir_ventas():
+    from flask_login import current_user
+    from flask import abort
+    if current_user.is_authenticated and current_user.role != 'admin' and request.endpoint not in {'ventas.cajero', 'ventas.nueva'}:
+        abort(403)
