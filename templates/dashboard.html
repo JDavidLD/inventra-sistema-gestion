@@ -1,285 +1,32 @@
 {% extends 'base.html' %}
-{% block title %}Dashboard{% endblock %}
-{% block breadcrumb %}Dashboard{% endblock %}
-
+{% block title %}Resumen{% endblock %}
+{% block breadcrumb %}Resumen{% endblock %}
 {% block content %}
-<h5 class="fw-bold mb-4" style="color:var(--text)">Panel Principal</h5>
-
-<!-- ── Fila 1: stats pequeñas ── -->
-<div class="row g-3 mb-3">
-
-  <div class="col-6 col-md-3">
-    <div class="stat-card p-3">
-      <div class="d-flex align-items-center gap-3">
-        <div class="stat-icon" style="background:#eff6ff">
-          <i class="bi bi-tags-fill" style="color:#2563eb"></i>
-        </div>
-        <div>
-          <div class="text-muted small">Productos</div>
-          <div class="fs-4 fw-bold">{{ total_productos }}</div>
-          <div class="text-muted" style="font-size:.72rem">Total registrados</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="col-6 col-md-3">
-    <div class="stat-card p-3">
-      <div class="d-flex align-items-center gap-3">
-        <div class="stat-icon" style="background:#fef3c7">
-          <i class="bi bi-exclamation-triangle-fill" style="color:#d97706"></i>
-        </div>
-        <div>
-          <div class="text-muted small">Bajo Stock</div>
-          <div class="fs-4 fw-bold {% if productos_bajo_stock %}text-warning{% endif %}">{{ productos_bajo_stock|length }}</div>
-          <div class="text-muted" style="font-size:.72rem">
-            {% if productos_bajo_stock %}Requieren atención{% else %}Todo en orden{% endif %}
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="col-6 col-md-3">
-    <div class="stat-card p-3">
-      <div class="d-flex align-items-center gap-3">
-        <div class="stat-icon" style="background:#d1fae5">
-          <i class="bi bi-graph-up-arrow" style="color:#059669"></i>
-        </div>
-        <div>
-          <div class="text-muted small">Ingresos hoy</div>
-          <div class="fs-6 fw-bold text-success">+${{ "{:,.0f}".format(ingresos_hoy) }}</div>
-          <div class="text-muted" style="font-size:.72rem">Ventas del día</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="col-6 col-md-3">
-    <div class="stat-card p-3">
-      <div class="d-flex align-items-center gap-3">
-        <div class="stat-icon" style="background:#fee2e2">
-          <i class="bi bi-graph-down-arrow" style="color:#dc2626"></i>
-        </div>
-        <div>
-          <div class="text-muted small">Gastos hoy</div>
-          <div class="fs-6 fw-bold text-success">${{ "{:,.0f}".format(utilidad_hoy) }}</div>
-          <div class="text-muted" style="font-size:.72rem">Utilidad bruta estimada</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
+<div class="dash-head">
+  <div><div class="dash-greeting"><span class="dash-sun">☀</span><div><h1>Buenos días, {{ current_user.username|title }}</h1><p id="dashDate"></p></div></div></div>
+  <div class="dash-actions"><a href="{{ url_for('compras.nueva') }}" class="dash-action purchase"><i class="bi bi-plus-lg"></i> Registrar compra</a><a href="{{ url_for('ventas.cajero') }}" class="dash-action pos"><i class="bi bi-shop"></i> Ir al punto de venta</a></div>
 </div>
-
-<!-- ── Fila 2: balances ── -->
-<div class="row g-3 mb-4">
-
-  <div class="col-12 col-md-4">
-    <div class="stat-card p-3 h-100" style="border-left: 4px solid {{ '#10b981' if balance_hoy >= 0 else '#ef4444' }}">
-      <div class="text-muted small fw-semibold text-uppercase mb-2" style="font-size:.7rem;letter-spacing:.06em">Ventas menos compras hoy</div>
-      <div class="fw-bold mb-1" style="font-size:1.6rem;color:{{ '#10b981' if balance_hoy >= 0 else '#ef4444' }}">
-        {{ '+' if balance_hoy >= 0 else '' }}${{ "{:,.0f}".format(balance_hoy) }}
-      </div>
-      <div class="text-muted" style="font-size:.75rem">Diferencia simple, no utilidad contable</div>
-    </div>
-  </div>
-
-  <div class="col-6 col-md-4">
-    <div class="stat-card p-3 h-100">
-      <div class="text-muted small fw-semibold text-uppercase mb-2" style="font-size:.7rem;letter-spacing:.06em">Total Ingresos</div>
-      <div class="fw-bold text-success mb-1" style="font-size:1.4rem">${{ "{:,.0f}".format(total_ingresos) }}</div>
-      <div class="text-muted" style="font-size:.75rem">Todas las ventas</div>
-    </div>
-  </div>
-
-  <div class="col-6 col-md-4">
-    <div class="stat-card p-3 h-100" style="border-left: 4px solid {{ '#10b981' if balance_total >= 0 else '#ef4444' }}">
-      <div class="text-muted small fw-semibold text-uppercase mb-2" style="font-size:.7rem;letter-spacing:.06em">Ventas menos compras históricas</div>
-      <div class="fw-bold mb-1" style="font-size:1.4rem;color:{{ '#10b981' if balance_total >= 0 else '#ef4444' }}">
-        {{ '+' if balance_total >= 0 else '' }}${{ "{:,.0f}".format(balance_total) }}
-      </div>
-      <div class="text-muted" style="font-size:.75rem">Diferencia simple; no descuenta otros gastos</div>
-    </div>
-  </div>
-
+<div class="dash-metrics">
+  <article class="dash-metric coral"><div class="dash-metric-icon"><i class="bi bi-cart3"></i></div><div><span>Ventas de hoy</span><strong>${{ "{:,.0f}".format(ingresos_hoy) }}</strong><small>Ventas registradas hoy</small></div></article>
+  <article class="dash-metric amber"><div class="dash-metric-icon"><i class="bi bi-coin"></i></div><div><span>Utilidad bruta</span><strong>${{ "{:,.0f}".format(utilidad_hoy) }}</strong><small>Estimada según costos</small></div></article>
+  <article class="dash-metric teal"><div class="dash-metric-icon"><i class="bi bi-box-seam"></i></div><div><span>Productos activos</span><strong>{{ total_productos }}</strong><small>Registrados en tu tienda</small></div></article>
+  <article class="dash-metric coral"><div class="dash-metric-icon"><i class="bi bi-exclamation-triangle"></i></div><div><span>Por reponer</span><strong>{{ productos_bajo_stock|length }}</strong><small>Con stock bajo</small></div></article>
 </div>
-
-<!-- ── Gráfico + stock bajo ── -->
-<div class="row g-3 mb-3">
-
-  <div class="col-12 col-lg-8">
-    <div class="table-card p-4">
-      <div class="d-flex justify-content-between align-items-center mb-3">
-        <h6 class="fw-semibold mb-0">Últimos 7 días</h6>
-        <div class="d-flex gap-3" style="font-size:.78rem">
-          <span class="d-flex align-items-center gap-1">
-            <span style="width:10px;height:10px;background:#10b981;border-radius:3px;display:inline-block"></span> Ingresos
-          </span>
-          <span class="d-flex align-items-center gap-1">
-            <span style="width:10px;height:10px;background:#ef4444;border-radius:3px;display:inline-block"></span> Gastos
-          </span>
-          <span class="d-flex align-items-center gap-1">
-          <span style="width:10px;height:10px;background:#28786e;border-radius:3px;display:inline-block"></span> Ventas - compras
-          </span>
-        </div>
-      </div>
-      <canvas id="balanceChart" height="110"></canvas>
-    </div>
-  </div>
-
-  <div class="col-12 col-lg-4">
-    <div class="table-card h-100">
-      <div class="px-3 py-3 border-bottom d-flex align-items-center gap-2">
-        <i class="bi bi-exclamation-triangle-fill text-warning"></i>
-        <h6 class="fw-semibold mb-0">Stock Bajo</h6>
-      </div>
-      {% if productos_bajo_stock %}
-      <ul class="list-group list-group-flush">
-        {% for p in productos_bajo_stock %}
-        <li class="list-group-item d-flex justify-content-between align-items-center border-0 border-bottom py-2">
-          <span style="font-size:.85rem">{{ p.nombre }}</span>
-          <span class="badge-stock-low">{{ p.stock }} uds</span>
-        </li>
-        {% endfor %}
-      </ul>
-      {% else %}
-      <div class="p-4 text-center text-muted">
-        <i class="bi bi-check-circle-fill text-success d-block mb-2" style="font-size:2rem"></i>
-        <span style="font-size:.85rem">Todo el stock está bien</span>
-      </div>
-      {% endif %}
-    </div>
-  </div>
-
+<div class="dash-columns">
+  <section class="dash-panel"><div class="dash-panel-head"><div class="dash-panel-title"><i class="bi bi-bar-chart-fill"></i><div><h2>Ventas de la semana</h2><p>Valor de ventas diarias</p></div></div><span class="dash-period">Últimos 7 días</span></div><div class="dash-chart"><canvas id="salesChart"></canvas></div></section>
+  <section class="dash-panel"><div class="dash-panel-head"><div class="dash-panel-title"><i class="bi bi-box-seam"></i><div><h2>Productos con atención de stock</h2><p>Productos por reponer próximamente</p></div></div><a href="{{ url_for('productos.index') }}">Ver todos →</a></div>
+  <div class="dash-table-scroll"><table class="dash-table stock-table"><thead><tr><th>Producto</th><th>Stock actual</th><th>Mínimo</th></tr></thead><tbody>
+  {% for p in productos_bajo_stock[:5] %}<tr><td><div class="stock-product"><div class="stock-picture">{% if p.image_filename %}<img src="{{ url_for('static', filename='img/products/' + p.image_filename) }}" alt="">{% else %}<i class="bi bi-box-seam"></i>{% endif %}</div><div><b>{{ p.nombre }}</b><span>Bajo</span></div></div></td><td class="stock-number">{{ p.stock }}</td><td>{{ p.stock_minimo }}</td></tr>{% else %}<tr><td colspan="3" class="dash-empty">Todo el stock está en orden</td></tr>{% endfor %}
+  </tbody></table></div></section>
 </div>
-
-<!-- ── Últimas ventas y compras ── -->
-<div class="row g-3">
-
-  <div class="col-12 col-lg-6">
-    <div class="table-card">
-      <div class="px-3 py-3 border-bottom d-flex justify-content-between align-items-center">
-        <h6 class="fw-semibold mb-0">Últimas Ventas</h6>
-        <a href="{{ url_for('ventas.nueva') }}" class="btn btn-sm btn-primary px-3">
-          <i class="bi bi-plus me-1"></i>Nueva
-        </a>
-      </div>
-      <div class="table-responsive">
-        <table class="table mb-0">
-          <thead><tr><th>#</th><th>Fecha</th><th>Total</th><th></th></tr></thead>
-          <tbody>
-          {% for v in ultimas_ventas %}
-          <tr>
-            <td class="text-muted">#{{ v.id }}</td>
-            <td>{{ v.fecha.strftime('%d/%m/%Y %H:%M') }}</td>
-            <td><span class="fw-semibold text-success">+${{ "{:,.0f}".format(v.total) }}</span></td>
-            <td><a href="{{ url_for('ventas.detalle', id=v.id) }}" class="btn btn-sm btn-outline-secondary py-0 px-2">Ver</a></td>
-          </tr>
-          {% else %}
-          <tr><td colspan="4" class="text-center text-muted py-4">Sin ventas aún</td></tr>
-          {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-
-  <div class="col-12 col-lg-6">
-    <div class="table-card">
-      <div class="px-3 py-3 border-bottom d-flex justify-content-between align-items-center">
-        <h6 class="fw-semibold mb-0">Últimas Compras</h6>
-        <a href="{{ url_for('compras.nueva') }}" class="btn btn-sm btn-outline-danger px-3">
-          <i class="bi bi-plus me-1"></i>Nueva
-        </a>
-      </div>
-      <div class="table-responsive">
-        <table class="table mb-0">
-          <thead><tr><th>#</th><th>Fecha</th><th>Proveedor</th><th>Total</th><th></th></tr></thead>
-          <tbody>
-          {% for c in ultimas_compras %}
-          <tr>
-            <td class="text-muted">#{{ c.id }}</td>
-            <td>{{ c.fecha.strftime('%d/%m/%Y %H:%M') }}</td>
-            <td>{{ c.proveedor.nombre if c.proveedor else '—' }}</td>
-            <td><span class="fw-semibold text-danger">-${{ "{:,.0f}".format(c.total) }}</span></td>
-            <td><a href="{{ url_for('compras.detalle', id=c.id) }}" class="btn btn-sm btn-outline-secondary py-0 px-2">Ver</a></td>
-          </tr>
-          {% else %}
-          <tr><td colspan="5" class="text-center text-muted py-4">Sin compras aún</td></tr>
-          {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-
-</div>
+<section class="dash-panel activity-panel"><div class="dash-panel-head"><div class="dash-panel-title"><i class="bi bi-clock-history"></i><div><h2>Actividad reciente</h2><p>Últimas operaciones en tu tienda</p></div></div><span class="dash-period">Ventas y compras</span></div>
+<div class="dash-table-scroll"><table class="dash-table"><thead><tr><th>Fecha y hora</th><th>Tipo</th><th>Detalle</th><th>Valor</th><th>Ver</th></tr></thead><tbody>
+{% for item in actividad %}<tr><td>{{ item.fecha.strftime('%d/%m/%Y · %I:%M %p') }}</td><td><span class="activity-tag {{ 'sale' if item.tipo == 'Venta' else 'buy' }}"><i class="bi bi-{{ 'cart3' if item.tipo == 'Venta' else 'box-seam' }}"></i> {{ item.tipo }}</span></td><td>{{ item.detalle }}</td><td><b>${{ "{:,.0f}".format(item.total) }}</b></td><td><a href="{{ url_for('ventas.detalle', id=item.id) if item.tipo == 'Venta' else url_for('compras.detalle', id=item.id) }}">Abrir</a></td></tr>{% else %}<tr><td colspan="5" class="dash-empty">Aún no hay operaciones registradas</td></tr>{% endfor %}
+</tbody></table></div></section>
 {% endblock %}
-
-{% block scripts %}
-<script>
-const labels   = {{ grafico | map(attribute='dia')      | list | tojson }};
-const ingresos = {{ grafico | map(attribute='ingresos') | list | tojson }};
-const gastos   = {{ grafico | map(attribute='gastos')   | list | tojson }};
-const balance  = {{ grafico | map(attribute='balance')  | list | tojson }};
-
-new Chart(document.getElementById('balanceChart'), {
-  data: {
-    labels,
-    datasets: [
-      {
-        type: 'bar',
-        label: 'Ingresos',
-        data: ingresos,
-        backgroundColor: 'rgba(16,185,129,.75)',
-        borderRadius: 6,
-        order: 2,
-      },
-      {
-        type: 'bar',
-        label: 'Gastos',
-        data: gastos.map(v => -v),
-        backgroundColor: 'rgba(239,68,68,.75)',
-        borderRadius: 6,
-        order: 2,
-      },
-      {
-        type: 'line',
-        label: 'Ventas - compras',
-        data: balance,
-        borderColor: '#28786e',
-        backgroundColor: 'rgba(40,120,110,.08)',
-        borderWidth: 2.5,
-        pointRadius: 5,
-        pointBackgroundColor: '#28786e',
-        fill: true,
-        tension: 0.35,
-        order: 1,
-      }
-    ]
-  },
-  options: {
-    plugins: {
-      legend: { display: false },
-      tooltip: {
-        callbacks: {
-          label: ctx => {
-            const v = Math.abs(ctx.raw);
-            const sign = ctx.dataset.label === 'Gastos' ? '-' : (ctx.raw >= 0 ? '+' : '');
-            return ` ${ctx.dataset.label}: ${sign}$${v.toLocaleString('es-CO')}`;
-          }
-        }
-      }
-    },
-    scales: {
-      y: {
-        ticks: { callback: v => '$' + Math.abs(v).toLocaleString('es-CO'), font: { size: 11 } },
-        grid: { color: '#f1f5f9' }
-      },
-      x: { grid: { display: false }, ticks: { font: { size: 11 } } }
-    }
-  }
-});
-</script>
-{% endblock %}
+{% block scripts %}<script>
+document.getElementById('dashDate').textContent = new Intl.DateTimeFormat('es-CO',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date());
+const labels={{ grafico|map(attribute='dia')|list|tojson }};
+const ventas={{ grafico|map(attribute='ingresos')|list|tojson }};
+new Chart(document.getElementById('salesChart'),{type:'line',data:{labels,datasets:[{data:ventas,borderColor:'#d75d3d',backgroundColor:'rgba(215,93,61,.16)',fill:true,tension:.35,pointRadius:4,pointBackgroundColor:'#fff',pointBorderWidth:2,borderWidth:2.5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'$'+Number(c.raw).toLocaleString('es-CO')}}},scales:{y:{beginAtZero:true,ticks:{callback:v=>'$'+Number(v).toLocaleString('es-CO')},grid:{color:'#efe8de'}},x:{grid:{display:false}}}}});
+</script>{% endblock %}
