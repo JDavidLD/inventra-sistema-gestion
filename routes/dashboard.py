@@ -113,7 +113,9 @@ def mobile_resumen():
         fecha = hoy - timedelta(days=dias)
         importe = db.session.query(func.sum(Venta.total)).filter(func.date(Venta.fecha) == fecha).scalar() or 0
         semana.append(round(float(importe), 2))
+    from flask_login import current_user
     return jsonify({
+        'role': current_user.role,
         'ventas_hoy': round(float(ventas_hoy), 2),
         'productos': Producto.query.count(),
         'por_reponer': len(bajos),
