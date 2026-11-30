@@ -78,3 +78,11 @@ def index():
         ultimas_ventas=ultimas_ventas,
         ultimas_compras=ultimas_compras,
     )
+
+
+@dashboard_bp.before_request
+def exigir_admin():
+    from flask_login import current_user
+    from flask import abort
+    if current_user.is_authenticated and current_user.role != 'admin':
+        abort(403)
