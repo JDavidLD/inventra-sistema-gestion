@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template
 from flask_login import login_required
-from models.models import Producto, Venta, Compra
+from models.models import Producto, Venta, Compra, DetalleVenta
 from app import db
 from sqlalchemy import func
 from datetime import datetime, timedelta
@@ -61,9 +61,18 @@ def index():
                    'detalle': f'Compra #{c.id} · {c.proveedor.nombre if c.proveedor else "Sin proveedor"}'}
                   for c in ultimas_compras])
     actividad.sort(key=lambda item: item['fecha'], reverse=True)
+    ventas_30d = dict(db.session.query(DetalleVenta.producto_id, func.sum(DetalleVenta.cantidad))
+        .join(Venta, Venta.id == DetalleVenta.venta_id)
+        .filter(Venta.fecha >= datetime.now() - timedelta(days=30))
+        .group_by(DetalleVenta.producto_id).all())
+    sugerencias = {p.id: max(0, round(max(p.stock_minimo, float(ventas_30d.get(p.id, 0)) / 30 * 7)
+                                 + p.stock_minimo - p.stock, 3))
+                   for p in productos_bajo_stock}
+
 
     return render_template('dashboard.html',
         actividad=actividad[:8],
+        sugerencias=sugerencias,
         total_productos=total_productos,
         productos_bajo_stock=productos_bajo_stock,
         ingresos_hoy=round(ingresos_hoy, 2),
