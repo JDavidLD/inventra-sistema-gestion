@@ -25,7 +25,7 @@
  }
  async function getDetails(code){
   const barcode=String(code||'').trim();
-  if(!/^\\d{8,14}$/.test(barcode))return null;
+  if(!/^\d{8,14}$/.test(barcode))return null;
   if(detailsCache.has(barcode))return detailsCache.get(barcode);
   try{
    const res=await fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(barcode)+'.json?fields=code,product_name,product_name_es,brands,categories_tags,image_front_small_url');
