@@ -199,7 +199,7 @@ function renderCatalog(products) {
   });
   grid.innerHTML = filtered.map(p => `
     <div class="col">
-      <div class="catalog-card ${p.stock === 0 ? 'disabled' : ''}" onclick="addFromCatalog(${p.id}, '${escHtml(p.nombre)}', ${p.precio_venta}, ${p.precio_compra}, ${p.stock})">
+      <div class="catalog-card ${p.stock === 0 ? 'disabled' : ''}" onclick="addFromCatalog(${p.id}, '${escHtml(p.nombre)}', ${p.precio_venta}, ${p.precio_compra}, ${p.stock}, '${p.unidad || 'unidad'}')">
         <div style="height:170px;display:flex;align-items:center;justify-content:center;background:#f8fafc;">
           <img src="${p.image_url || '/static/img/no-image.svg'}" alt="${escHtml(p.nombre)}" />
         </div>
@@ -225,21 +225,21 @@ function escHtml(str) {
   return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
  
-function addFromCatalog(id, nombre, precio, precio_compra, stock) {
+function addFromCatalog(id, nombre, precio, precio_compra, stock, unidad='unidad') {
   if (stock <= 0) return;
-  agregarProducto(id, nombre, precio, precio_compra, stock);
+  agregarProducto(id, nombre, precio, precio_compra, stock, unidad);
 }
  
-function agregarProducto(id, nombre, precio, precio_compra, stock) {
+function agregarProducto(id, nombre, precio, precio_compra, stock, unidad='unidad') {
   id = parseInt(id);
   if (stock <= 0) { showMsg('Sin stock disponible para "' + nombre + '"', 'danger'); return; }
   const existing = items.find(i => i.id === id);
   if (existing) {
     if (existing.cantidad >= existing.stock) { showMsg('Stock máximo alcanzado para "' + nombre + '"', 'warning'); return; }
-    existing.cantidad++;
+    existing.cantidad = Math.round((existing.cantidad + (existing.unidad === 'kg' ? .25 : 1))*1000)/1000;
     renderRow(existing);
   } else {
-    const item = { id, nombre, precio, precio_compra, stock, cantidad: 1, rowId: 'row_' + rowCount++ };
+    const item = { id, nombre, precio, precio_compra, stock, unidad, cantidad: unidad === 'kg' ? Math.min(.25, stock) : 1, rowId: 'row_' + rowCount++ };
     items.push(item);
     insertRow(item);
   }
@@ -262,12 +262,12 @@ function renderRow(item) {
 function rowHTML(item) {
   return `
     <td class="fw-semibold">${escHtmlJs(item.nombre)}<br>
-      <small class="text-muted fw-normal">$${item.precio.toLocaleString('es-CO')} c/u</small></td>
+      <small class="text-muted fw-normal">$${item.precio.toLocaleString('es-CO')} / ${item.unidad}</small></td>
     <td class="text-center">
       <div class="d-flex align-items-center justify-content-center gap-1">
-        <button class="btn btn-sm btn-outline-secondary px-2 py-0" onclick="cambiarCantidad(${item.id},-1)">−</button>
-        <span class="fw-bold px-1">${item.cantidad}</span>
-        <button class="btn btn-sm btn-outline-secondary px-2 py-0" onclick="cambiarCantidad(${item.id},1)">+</button>
+        <button class="btn btn-sm btn-outline-secondary px-2 py-0" onclick="cambiarCantidad(${item.id},${item.unidad === 'kg' ? -.1 : -1})">−</button>
+        <input aria-label="Cantidad" type="number" min="${item.unidad === 'kg' ? '0.001' : '1'}" step="${item.unidad === 'kg' ? '0.001' : '1'}" max="${item.stock}" value="${item.cantidad}" class="form-control form-control-sm text-center" style="width:80px" onchange="fijarCantidad(${item.id},this.value)"/>
+        <button class="btn btn-sm btn-outline-secondary px-2 py-0" onclick="cambiarCantidad(${item.id},${item.unidad === 'kg' ? .1 : 1})">+</button>
       </div>
     </td>
     <td class="text-end fw-bold">$${(item.precio*item.cantidad).toLocaleString('es-CO')}</td>
@@ -282,7 +282,7 @@ function escHtmlJs(str) {
 function cambiarCantidad(id, delta) {
   const item = items.find(i => i.id === id);
   if (!item) return;
-  const nueva = item.cantidad + delta;
+  const nueva = Math.round((item.cantidad + delta)*1000)/1000;
   if (nueva <= 0) { quitarItem(id); return; }
   if (nueva > item.stock) { showMsg('Stock máximo: ' + item.stock, 'warning'); return; }
   item.cantidad = nueva;
@@ -290,6 +290,14 @@ function cambiarCantidad(id, delta) {
   recalc();
 }
  
+function fijarCantidad(id,value){
+ const item=items.find(i=>i.id===id);if(!item)return;
+ const qty=Number(value);
+ if(!Number.isFinite(qty)||qty<=0||qty>item.stock||item.unidad==='unidad'&&!Number.isInteger(qty)){
+  showMsg('Cantidad inválida o superior al stock disponible','warning');renderRow(item);return;
+ }
+ item.cantidad=Math.round(qty*1000)/1000;renderRow(item);recalc();
+}
 function quitarItem(id) {
   const item = items.find(i => i.id === id);
   if (!item) return;
@@ -472,7 +480,7 @@ function buscarCodigo(codigo) {
     .then(r => r.json())
     .then(data => {
       if (data.found) {
-        agregarProducto(data.id, data.nombre, data.precio_venta, data.precio_compra, data.stock);
+        agregarProducto(data.id, data.nombre, data.precio_venta, data.precio_compra, data.stock, data.unidad || 'unidad');
         if (scanInput) {
           scanInput.value = '';
           scanInput.focus();
