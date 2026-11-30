@@ -120,3 +120,12 @@ class CierreCaja(db.Model):
     diferencia = db.Column(db.Float, nullable=False)
     usuario_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
     creado_en = db.Column(db.DateTime, default=datetime.now, nullable=False)
+
+
+class ProductoImagen(db.Model):
+    __tablename__ = 'producto_imagenes'
+    id = db.Column(db.Integer, primary_key=True)
+    producto_id = db.Column(db.Integer, db.ForeignKey('productos.id'), unique=True, nullable=False)
+    datos = db.Column(db.LargeBinary, nullable=False)
+    mime = db.Column(db.String(30), nullable=False)
+    producto = db.relationship('Producto', backref=db.backref('imagen_guardada', uselist=False))
