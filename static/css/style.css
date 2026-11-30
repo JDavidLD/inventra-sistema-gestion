@@ -884,7 +884,7 @@ html, body {
 @media(max-width:768px){
  body{overflow-x:hidden}#wrapper{display:block!important}#sidebar{display:none!important}
  #page-content,#page-content.expanded{margin:0!important;width:100%!important;padding-bottom:calc(78px + env(safe-area-inset-bottom))!important;min-width:0}
- .mobile-nav{position:fixed;bottom:0;left:0;right:0;z-index:1050;display:flex;align-items:stretch;justify-content:space-around;height:calc(67px + env(safe-area-inset-bottom));padding:4px 2px env(safe-area-inset-bottom);background:#17212e;box-shadow:0 -4px 15px #17212e2b}
+ .mobile-nav{position:fixed;bottom:0;left:0;right:0;z-index:1030;display:flex;align-items:stretch;justify-content:space-around;height:calc(67px + env(safe-area-inset-bottom));padding:4px 2px env(safe-area-inset-bottom);background:#17212e;box-shadow:0 -4px 15px #17212e2b}
  .mobile-nav a,.mobile-nav button{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;border:0;border-radius:9px;background:transparent;color:#ecf0f4;text-decoration:none;font-size:.58rem;line-height:1.1;padding:4px 1px;text-align:center}
  .mobile-nav i{font-size:1.18rem}.mobile-nav .active{background:#bd604b;color:white}
  .topbar{padding:0 12px}.topbar-title{max-width:60vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.topbar-right #nowClock{display:none}
