@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Faltantes y compras sugeridas{% endblock %}
+{% block breadcrumb %}Faltantes y reposición{% endblock %}
+{% block content %}
+<div class="restock-header">
+  <div><span class="restock-eyebrow">INVENTARIO DE LA TIENDA</span><h1>Qué hace falta comprar</h1><p>Recomendaciones según las ventas de los últimos 30 días, el stock actual y el mínimo configurado.</p></div>
+  {% if current_user.role == 'admin' %}<a class="btn btn-primary" href="{{ url_for('compras.nueva') }}"><i class="bi bi-cart-plus me-1"></i> Registrar compra</a>{% endif %}
+</div>
+<div class="restock-summary">
+  <div><i class="bi bi-bag-x text-danger"></i><span><strong>{{ agotados }}</strong> agotados</span></div>
+  <div><i class="bi bi-exclamation-triangle text-warning"></i><span><strong>{{ urgentes }}</strong> urgentes</span></div>
+  <div><i class="bi bi-list-check text-primary"></i><span><strong>{{ filas|length }}</strong> por revisar</span></div>
+</div>
+{% if filas %}
+<div class="restock-list">
+{% for fila in filas %}
+  {% set p = fila.producto %}
+  <article class="restock-item">
+    <div class="restock-product">
+      <div class="restock-image">{% if p.image_filename %}<img src="{{ url_for('productos.imagen', id=p.id) if p.image_filename == 'db' else url_for('static', filename='img/products/' + p.image_filename) }}" alt="">{% else %}<i class="bi bi-box-seam"></i>{% endif %}</div>
+      <div><span class="restock-badge {{ 'empty' if fila.agotado else 'urgent' if fila.prioridad == 1 else '' }}">{{ 'Agotado' if fila.agotado else 'Urgente' if fila.prioridad == 1 else 'Stock bajo' }}</span><h2>{{ p.nombre }}</h2><small>{{ p.proveedor.nombre if p.proveedor else 'Proveedor sin asignar' }}</small></div>
+    </div>
+    <div class="restock-details"><div><span>Disponible</span><strong>{{ '%g'|format(fila.stock) }} {{ p.unidad }}</strong></div><div><span>Vendidos en 30 días</span><strong>{{ '%g'|format(fila.ventas) }} {{ p.unidad }}</strong></div><div><span>Mínimo</span><strong>{{ '%g'|format(p.stock_minimo) }} {{ p.unidad }}</strong></div></div>
+    <div class="restock-order"><span>Compra sugerida</span><strong>{{ '%g'|format(fila.cantidad) }} {{ p.unidad }}</strong><small>{{ ('~ %.1f días de cobertura'|format(fila.dias)) if fila.dias is not none else 'Sin ventas recientes; usa el mínimo como referencia' }}</small></div>
+  </article>
+{% endfor %}
+</div>
+<p class="text-muted small mt-3">Estimación: 7 días hasta la próxima compra y hasta 14 días de cobertura. Revisa promociones, temporada y espacio antes de pedir. El sistema no genera compras automáticamente.</p>
+{% else %}<div class="dash-panel p-4 text-center"><i class="bi bi-check-circle text-success fs-1"></i><h2 class="h5 mt-2">Todo está abastecido</h2><p class="text-muted mb-0">Los productos superan su mínimo y la demanda estimada para los próximos 7 días.</p></div>{% endif %}
+{% endblock %}
