@@ -52,6 +52,7 @@ def create_app():
         db.create_all()
         _ensure_sqlite_schema(app)
         _ensure_role_schema()
+        _ensure_weight_schema()
         _seed_admin()
 
     return app
@@ -102,3 +103,20 @@ def _ensure_role_schema():
     if 'role' not in {column['name'] for column in inspect(db.engine).get_columns('users')}:
         db.session.execute(text("ALTER TABLE users ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'admin'"))
         db.session.commit()
+
+
+def _ensure_weight_schema():
+    from sqlalchemy import inspect, text
+    tables = {'productos': ['stock', 'stock_minimo'],
+              'detalles_venta': ['cantidad'], 'detalles_compra': ['cantidad'],
+              'movimientos_inventario': ['cantidad', 'stock_anterior', 'stock_nuevo']}
+    dialect = db.engine.dialect.name
+    with db.engine.begin() as connection:
+        if 'unidad' not in {column['name'] for column in inspect(connection).get_columns('productos')}:
+            connection.execute(text("ALTER TABLE productos ADD COLUMN unidad VARCHAR(12) NOT NULL DEFAULT 'unidad'"))
+        if dialect == 'postgresql':
+            for table, names in tables.items():
+                columns = {column['name']: str(column['type']).upper() for column in inspect(connection).get_columns(table)}
+                for name in names:
+                    if name in columns and not columns[name].startswith('NUMERIC'):
+                        connection.execute(text(f"ALTER TABLE {table} ALTER COLUMN {name} TYPE NUMERIC(12,3) USING {name}::NUMERIC"))
