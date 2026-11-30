@@ -1,9 +1,9 @@
 services:
   - type: web
     name: inventra
-    env: python
+    runtime: python
     plan: free
-    pythonVersion: 3.11
+    region: ohio
     buildCommand: pip install --upgrade pip && pip install -r requirements.txt
     startCommand: gunicorn --bind 0.0.0.0:$PORT wsgi:app
     envVars:
@@ -12,11 +12,9 @@ services:
       - key: ADMIN_PASSWORD
         sync: false
       - key: DATABASE_URL
-        database:
+        fromDatabase:
           name: inventra_db
-          plan: free
-          engine: postgres
-          version: 15
+          property: connectionString
       - key: FLASK_ENV
         value: production
       - key: FLASK_DEBUG
@@ -24,6 +22,6 @@ services:
 
 databases:
   - name: inventra_db
-    engine: postgres
     plan: free
-    version: 15
+    postgresMajorVersion: "15"
+    region: ohio
