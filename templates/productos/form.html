@@ -100,7 +100,7 @@
           <div class="d-flex align-items-center gap-3">
             <div style="width:72px;height:72px;overflow:hidden;border-radius:8px;background:#f8fafc;border:1px solid #e6eef8;display:flex;align-items:center;justify-content:center">
               {% if producto and producto.image_filename %}
-              <img id="previewImg" src="{{ url_for('static', filename='img/products/' + producto.image_filename) }}" style="width:100%;height:100%;object-fit:cover"/>
+              <img id="previewImg" src="{{ (url_for('productos.imagen', id=producto.id) if producto.image_filename == 'db' else url_for('static', filename='img/products/' + producto.image_filename)) }}" style="width:100%;height:100%;object-fit:cover"/>
               {% else %}
               <img id="previewImg" data-product-barcode="{{ producto.codigo_barras if producto else '' }}" src="{{ url_for('static', filename='img/no-image.svg') }}" style="width:100%;height:100%;object-fit:cover"/>
               {% endif %}
