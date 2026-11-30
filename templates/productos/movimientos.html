@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}Movimientos de inventario{% endblock %}
+{% block breadcrumb %}<a href="{{ url_for('productos.index') }}">Productos</a> / Movimientos{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div><h4 class="fw-bold mb-1">Movimientos de inventario</h4><p class="text-muted mb-0">Últimos 200 registros de entradas, ventas y ajustes.</p></div>
+  <a href="{{ url_for('productos.index') }}" class="btn btn-outline-secondary">Volver a productos</a>
+</div>
+<div class="card table-card p-3">
+  <div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>Fecha</th><th>Producto</th><th>Tipo</th><th>Cambio</th><th>Stock anterior</th><th>Stock nuevo</th><th>Motivo</th></tr></thead>
+    <tbody>
+      {% for m in movimientos %}
+      <tr>
+        <td class="text-nowrap">{{ m.fecha.strftime('%d/%m/%Y %H:%M') }}</td>
+        <td class="fw-semibold">{{ m.producto.nombre }}</td>
+        <td><span class="badge {% if m.tipo == 'venta' %}bg-danger{% elif m.tipo == 'compra' or m.tipo == 'stock_inicial' %}bg-success{% else %}bg-warning text-dark{% endif %}">{{ m.tipo.replace('_', ' ')|title }}</span></td>
+        <td class="fw-bold {{ 'text-success' if m.cantidad > 0 else 'text-danger' }}">{{ '+' if m.cantidad > 0 else '' }}{{ m.cantidad }}</td>
+        <td>{{ m.stock_anterior }}</td><td>{{ m.stock_nuevo }}</td><td>{{ m.motivo or '—' }}</td>
+      </tr>
+      {% else %}<tr><td colspan="7" class="text-center text-muted py-5">Aún no hay movimientos de inventario.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}
