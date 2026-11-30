@@ -89,13 +89,7 @@
       <tr>
         <td>
           <div class="d-flex align-items-center gap-3">
-            <div class="provider-avatar bg-light rounded-3 overflow-hidden" style="width:48px;height:48px;">
-              {% if p.image_filename %}
-              <img src="{{ url_for('static', filename='img/proveedores/' + p.image_filename) }}" alt="{{ p.nombre }}" style="width:100%;height:100%;object-fit:cover;" />
-              {% else %}
-              <img src="{{ url_for('static', filename='img/no-image.svg') }}" alt="Sin imagen" style="width:100%;height:100%;object-fit:cover;" />
-              {% endif %}
-            </div>
+            <div class="provider-logo-preview provider-logo-small" data-provider-image="{{ p.nombre }}"><i class="bi bi-truck"></i></div>
             <div>
               <div class="fw-semibold">{{ p.nombre }}</div>
               <div class="small text-muted">{{ p.direccion or 'Sin dirección' }}</div>
