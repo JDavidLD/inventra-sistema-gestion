@@ -128,4 +128,6 @@ class ProductoImagen(db.Model):
     producto_id = db.Column(db.Integer, db.ForeignKey('productos.id'), unique=True, nullable=False)
     datos = db.Column(db.LargeBinary, nullable=False)
     mime = db.Column(db.String(30), nullable=False)
+    fuente_url = db.Column(db.String(400))
+    licencia = db.Column(db.String(80))
     producto = db.relationship('Producto', backref=db.backref('imagen_guardada', uselist=False))
