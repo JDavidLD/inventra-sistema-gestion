@@ -161,7 +161,9 @@ def nuevo():
         if img and img.filename:
             saved = save_image(img)
             if saved:
-                db.session.add(ProductoImagen(producto=p, datos=saved[0], mime=saved[1]))
+                db.session.add(ProductoImagen(producto=p, datos=saved[0], mime=saved[1],
+                    fuente_url=request.form.get('fuente_url', '')[:400] if request.form.get('fuente_url', '').startswith('https://images.openfoodfacts.org/') else None,
+                    licencia='CC BY-SA' if request.form.get('fuente_url', '').startswith('https://images.openfoodfacts.org/') else None))
                 p.image_filename = 'db'
         db.session.add(p)
         db.session.flush()
@@ -234,8 +236,13 @@ def editar(id):
                 picture = ProductoImagen.query.filter_by(producto_id=p.id).first()
                 if picture:
                     picture.datos, picture.mime = saved
+                    picture.fuente_url = request.form.get('fuente_url', '')[:400] if request.form.get('fuente_url', '').startswith('https://images.openfoodfacts.org/') else None
+                    picture.licencia = 'CC BY-SA' if picture.fuente_url else None
                 else:
-                    db.session.add(ProductoImagen(producto=p, datos=saved[0], mime=saved[1]))
+                    source = request.form.get('fuente_url', '')
+                    db.session.add(ProductoImagen(producto=p, datos=saved[0], mime=saved[1],
+                        fuente_url=source[:400] if source.startswith('https://images.openfoodfacts.org/') else None,
+                        licencia='CC BY-SA' if source.startswith('https://images.openfoodfacts.org/') else None))
                 p.image_filename = 'db'
         db.session.commit()
         flash('Producto actualizado.', 'success')
@@ -274,7 +281,8 @@ def buscar_codigo():
         return jsonify({'found': True, 'id': p.id, 'nombre': p.nombre,
                         'precio_venta': p.precio_venta, 'precio_compra': p.precio_compra,
                         'stock': p.stock, 'unidad': p.unidad,
-                        'image_url': image_url(p)})
+                        'image_url': image_url(p),
+                        'image_credit': 'Open Food Facts · CC BY-SA' if p.imagen_guardada and p.imagen_guardada.fuente_url else None})
     return jsonify({'found': False})
 
 @productos_bp.route('/buscar_nombre')
