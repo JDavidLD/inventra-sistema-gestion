@@ -4,9 +4,11 @@ Every mutation validates the complete request before changing inventory.
 """
 import json
 import math
+import uuid
 from datetime import datetime, timedelta
 from math import ceil
 from urllib.request import Request, urlopen
+from zoneinfo import ZoneInfo
 
 from flask import Blueprint, jsonify, request
 from flask_login import current_user, login_required
@@ -14,10 +16,91 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
 from app import db
-from models.models import (Compra, DetalleCompra, DetalleVenta, MovimientoInventario,
+from models.models import (CierreCaja, Compra, DetalleCompra, DetalleVenta, MovimientoInventario,
                            Producto, Proveedor, Venta)
 
 mobile_bp = Blueprint('mobile', __name__, url_prefix='/api/mobile')
+
+
+class MobileSaleRequest(db.Model):
+    __tablename__ = 'mobile_sale_requests'
+    token = db.Column(db.String(36), primary_key=True)
+    venta_id = db.Column(db.Integer, db.ForeignKey('ventas.id'), nullable=False)
+    recibido = db.Column(db.Float, nullable=False)
+    creado_en = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+
+@mobile_bp.post('/venta')
+@login_required
+def venta():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not isinstance(data.get('items'), list) or not 1 <= len(data['items']) <= 100:
+        return jsonify(ok=False, error='Agrega productos a la venta.'), 400
+    try:
+        token = str(uuid.UUID(str(data.get('request_id') or '')))
+    except ValueError:
+        return jsonify(ok=False, error='Identificador de venta inv�lido.'), 400
+    previous = MobileSaleRequest.query.get(token)
+    if previous:
+        saved = Venta.query.get(previous.venta_id)
+        return jsonify(ok=True, venta_id=saved.id, total=saved.total,
+                       vuelto=round(previous.recibido - saved.total, 2), repetida=True)
+    if CierreCaja.query.filter_by(fecha=datetime.now(ZoneInfo('America/Bogota')).date()).first():
+        return jsonify(ok=False, error='La caja ya se cerr� hoy.'), 409
+    payment_method = str(data.get('metodo_pago') or '')
+    if payment_method not in {'Efectivo', 'Transferencia'}:
+        return jsonify(ok=False, error='M�todo de pago inv�lido.'), 400
+    try:
+        received = finite_number(data.get('pago'), 'Pago recibido')
+        quantities = {}
+        for item in data['items']:
+            pid = int(item['producto_id'])
+            quantity = finite_number(item['cantidad'], 'Cantidad', minimum=.001, maximum=100_000)
+            quantities[pid] = quantities.get(pid, 0) + quantity
+    except (TypeError, KeyError, ValueError, OverflowError) as exc:
+        return jsonify(ok=False, error=str(exc)), 400
+    products = Producto.query.filter(Producto.id.in_(quantities)).with_for_update().all()
+    by_id = {p.id: p for p in products}
+    if len(by_id) != len(quantities):
+        return jsonify(ok=False, error='Un producto ya no existe.'), 409
+    for pid, quantity in quantities.items():
+        p = by_id[pid]
+        if p.unidad == 'unidad' and quantity % 1:
+            return jsonify(ok=False, error=f'{p.nombre}: cantidad entera requerida.'), 400
+        if float(p.stock) < quantity:
+            return jsonify(ok=False, error=f'{p.nombre}: stock insuficiente.'), 409
+    total = round(sum(quantities[pid] * float(p.precio_venta) for pid, p in by_id.items()), 2)
+    if received < total:
+        return jsonify(ok=False, error='El pago recibido no alcanza para la venta.'), 400
+    sale = Venta(metodo_pago=payment_method, total=total,
+                 ganancia=round(sum(quantities[pid] * (float(p.precio_venta) - float(p.precio_compra))
+                                   for pid, p in by_id.items()), 2))
+    try:
+        db.session.add(sale)
+        db.session.flush()
+        for pid, quantity in quantities.items():
+            p = by_id[pid]
+            before = float(p.stock)
+            p.stock = before - quantity
+            db.session.add(DetalleVenta(venta_id=sale.id, producto_id=pid, cantidad=quantity,
+                precio_unitario=float(p.precio_venta), precio_compra=float(p.precio_compra)))
+            db.session.add(MovimientoInventario(producto_id=pid, tipo='venta', cantidad=-quantity,
+                stock_anterior=before, stock_nuevo=float(p.stock), motivo='Venta m�vil', venta_id=sale.id))
+        db.session.add(MobileSaleRequest(token=token, venta_id=sale.id, recibido=received))
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        previous = MobileSaleRequest.query.get(token)
+        if previous:
+            saved = Venta.query.get(previous.venta_id)
+            return jsonify(ok=True, venta_id=saved.id, total=saved.total,
+                           vuelto=round(previous.recibido - saved.total, 2), repetida=True)
+        return jsonify(ok=False, error='La venta no pudo registrarse. Int�ntalo de nuevo.'), 409
+    except Exception:
+        db.session.rollback()
+        return jsonify(ok=False, error='No se guard� la venta. Int�ntalo de nuevo.'), 500
+    return jsonify(ok=True, venta_id=sale.id, total=sale.total,
+                   vuelto=round(received - sale.total, 2))
 
 
 def admin_required():
