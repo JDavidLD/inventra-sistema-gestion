@@ -144,7 +144,8 @@ def nueva():
             flash('No se pudo registrar la venta. Intenta nuevamente.', 'danger')
             return render_template('ventas/form.html', productos=productos)
         if es_cajero:
-            return jsonify(ok=True)
+            return jsonify(ok=True, venta_id=venta.id, total=venta.total,
+                           vuelto=round(recibido - venta.total, 2))
         flash('Venta registrada correctamente.', 'success')
         return redirect(url_for('ventas.index'))
     return render_template('ventas/form.html', productos=productos)
