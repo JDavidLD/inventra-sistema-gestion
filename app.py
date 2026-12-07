@@ -42,6 +42,7 @@ def create_app():
     from routes.caja import caja_bp
     from routes.backup import backup_bp
     from routes.reposicion import reposicion_bp
+    from routes.mobile_api import mobile_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
@@ -53,6 +54,7 @@ def create_app():
     app.register_blueprint(caja_bp)
     app.register_blueprint(backup_bp)
     app.register_blueprint(reposicion_bp)
+    app.register_blueprint(mobile_bp)
 
     with app.app_context():
         db.create_all()
