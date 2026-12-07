@@ -332,6 +332,7 @@ def list_json():
             'codigo_barras': p.codigo_barras,
             'precio_venta': p.precio_venta,
             'stock': p.stock,
+            'unidad': p.unidad,
             'image_url': image_url(p)
         } for p in q]
     })
