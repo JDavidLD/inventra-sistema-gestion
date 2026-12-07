@@ -61,6 +61,7 @@ def create_app():
         _ensure_sqlite_schema(app)
         _ensure_role_schema()
         _ensure_weight_schema()
+        _ensure_image_credit_schema()
         _seed_admin()
 
     return app
@@ -128,3 +129,13 @@ def _ensure_weight_schema():
                 for name in names:
                     if name in columns and not columns[name].startswith('NUMERIC'):
                         connection.execute(text(f"ALTER TABLE {table} ALTER COLUMN {name} TYPE NUMERIC(12,3) USING {name}::NUMERIC"))
+
+
+def _ensure_image_credit_schema():
+    from sqlalchemy import inspect, text
+    with db.engine.begin() as connection:
+        existing = {column['name'] for column in inspect(connection).get_columns('producto_imagenes')}
+        if 'fuente_url' not in existing:
+            connection.execute(text('ALTER TABLE producto_imagenes ADD COLUMN fuente_url VARCHAR(400)'))
+        if 'licencia' not in existing:
+            connection.execute(text('ALTER TABLE producto_imagenes ADD COLUMN licencia VARCHAR(80)'))
