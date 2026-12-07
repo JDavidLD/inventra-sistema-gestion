@@ -30,6 +30,13 @@ class MobileSaleRequest(db.Model):
     creado_en = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
 
 
+class MobilePurchaseRequest(db.Model):
+    __tablename__ = 'mobile_purchase_requests'
+    token = db.Column(db.String(36), primary_key=True)
+    compra_id = db.Column(db.Integer, db.ForeignKey('compras.id'), nullable=False)
+    creado_en = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+
 @mobile_bp.post('/venta')
 @login_required
 def venta():
@@ -223,6 +230,14 @@ def compra_factura():
     data = request.get_json(silent=True)
     if not isinstance(data, dict) or not isinstance(data.get('items'), list) or not 1 <= len(data['items']) <= 100:
         return jsonify(ok=False, error='Revisa los renglones de la factura (m�ximo 100).'), 400
+    try:
+        token = str(uuid.UUID(str(data.get('request_id') or '')))
+    except ValueError:
+        return jsonify(ok=False, error='Identificador de compra inv�lido.'), 400
+    previous = MobilePurchaseRequest.query.get(token)
+    if previous:
+        saved = Compra.query.get(previous.compra_id)
+        return jsonify(ok=True, compra_id=saved.id, total=saved.total, productos=len(saved.detalles), repetida=True)
     supplier_id = data.get('proveedor_id')
     if supplier_id is not None:
         try:
@@ -296,7 +311,15 @@ def compra_factura():
                 motivo='Factura revisada en app', compra=compra))
             total += quantity * cost
         compra.total = round(total, 2)
+        db.session.add(MobilePurchaseRequest(token=token, compra_id=compra.id))
         db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        previous = MobilePurchaseRequest.query.get(token)
+        if previous:
+            saved = Compra.query.get(previous.compra_id)
+            return jsonify(ok=True, compra_id=saved.id, total=saved.total, productos=len(saved.detalles), repetida=True)
+        return jsonify(ok=False, error='El c�digo de un producto ya existe. Revisa la factura.'), 409
     except Exception:
         db.session.rollback()
         return jsonify(ok=False, error='No se guard� la compra. Revisa c�digos y datos e int�ntalo otra vez.'), 409
